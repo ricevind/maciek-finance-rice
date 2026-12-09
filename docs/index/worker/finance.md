@@ -21,5 +21,8 @@
 
 ## Files
 
+- `dates.ts` — [Finance model](../../wiki/finance/model.md)
 - `liability-balance.test.ts` — [Finance model](../../wiki/finance/model.md)
 - `liability-balance.ts` — [Finance model](../../wiki/finance/model.md)
+- `refs.ts` — [Finance model](../../wiki/finance/model.md)
+- `validation.ts` — [Finance model](../../wiki/finance/model.md)

@@ -4,13 +4,14 @@
 
 ## Read
 
-- [Architecture](../../wiki/architecture.md)
+- [Finance screens](../../wiki/finance/screens.md)
 
 ## Terms
 
-- **Worker** · `worker/` — the one Cloudflare Worker; serves the app's static assets and `/api`. [→](../../wiki/architecture.md)
+- **Edytor harmonogramu** · `ScheduleEditor` — the whole schedule as a draft, saved at once with **Zapisz (N)**. [→](../../wiki/finance/screens.md#screens)
+- **Arkusz dodawania** · `AddSheet` — one sheet for a new expense, invoice or liability. [→](../../wiki/finance/screens.md#screens)
 
 ## Files
 
-- `DashboardPage.stories.tsx` — [Architecture](../../wiki/architecture.md)
-- `DashboardPage.tsx` — [Architecture](../../wiki/architecture.md)
+- `DashboardPage.stories.tsx` — [Finance screens](../../wiki/finance/screens.md)
+- `DashboardPage.tsx` — [Finance screens](../../wiki/finance/screens.md)
