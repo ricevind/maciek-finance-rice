@@ -1,6 +1,6 @@
 # First UI design
 
-Status: draft
+Status: approved
 
 The first screens of Maciek Finance on top of the [finance data model](2026-12-09-finance-data-model.md): a dashboard, invoices, liabilities with their schedule, expenses, and one "add" sheet for new records. Mobile first, installed as a PWA; the same app widens for desktop.
 
