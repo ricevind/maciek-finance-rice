@@ -28,10 +28,12 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 
 ### Pulpit (dashboard)
 
-- Four tiles: **Do otrzymania** (sum of `issued` invoices), **Przeterminowane** (computed overdue: sum, count, max days late), **Raty w tym miesiącu** (installments due this month), **Wydatki – miesiąc** (expenses for the current `period_month`). Each tile links to its filtered list.
-- **Najbliższe 14 dni:** one timeline of invoice due dates (+), installments and planned expenses (−), sorted by date. An installment row shows what is left to pay after the buffer.
-- **Do potwierdzenia:** planned liability payments with a one-tap **Potwierdź**.
-- Desktop: tiles in a row, then the unpaid-invoice table beside liability cards (left to pay, progress, buffer or arrears, next installment).
+Income, expenses and long-term liabilities are three separate cards; expenses never mix with loan installments.
+
+- **Wpływy w miesiącu** (one card for income): headline is what is still to receive from invoices due this month or already overdue; a stacked bar and three labelled values split it into **Wpłynęło** (paid this month), **W terminie** (issued, not yet due) and **Po terminie** (computed overdue, with the invoice count). Links to Faktury.
+- **Wydatki w miesiącu:** total for the current `period_month`, split into **Zapłacone** and **Do zapłaty**, and one bar per category sorted by amount (Wynagrodzenia, Urząd Skarbowy, Wypłata właściciela, ZUS, Maszyny, Paliwo, Inne firmowe). Links to Wydatki.
+- **Raty kredytów w miesiącu:** what is left to pay this month across liabilities after buffers, one line per installment (name and date, amount), and how many payments wait for confirmation. Links to Zobowiązania.
+- Desktop: the income and expense cards side by side, then the unpaid-invoice table beside the **Zobowiązania długoterminowe** cards (left to pay, progress, buffer or arrears, next installment).
 
 ### Faktury (invoices)
 
@@ -57,7 +59,7 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 
 ### Wydatki (expenses)
 
-- Month switcher, totals per category (ZUS, Urząd Skarbowy, Wynagrodzenia, Wypłata właściciela, Firmowe), then rows with status Plan / Zapłacony and **Oznacz jako zapłacony**.
+- Month switcher, totals per category (ZUS, Urząd Skarbowy, Wynagrodzenia, Wypłata właściciela, Maszyny, Paliwo, Inne firmowe), then rows with status Plan / Zapłacony and **Oznacz jako zapłacony**.
 
 ### Add sheet
 
@@ -72,6 +74,13 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 - A record has exactly one note. The detail shows it as **Notatka** with **Edytuj**, the date and author of the last change, and **Historia zmian (N)**, which lists earlier versions from the audit log (read-only).
 - Data model change (to apply on the data model branch before the UI): `notes` gets a unique index per parent (`invoice_id`, `liability_id`, `expense_id`) among rows not deleted, and loses `kind` and `occurred_on`, which only made sense for many notes.
 - Pliki lists linked documents; upload comes with the R2 feature.
+
+## Data model changes
+
+To apply on the data model branch before the UI is built:
+
+- `notes`: one note per record (see Notes and documents).
+- `expense_categories`: seed `machines` (Maszyny: purchases paid at once, repairs, service; a machine bought on installments or leased is a liability) and `fuel` (Paliwo); `company` is shown as "Inne firmowe". Categories stay rows, so this is a seed migration.
 
 ## PWA
 
