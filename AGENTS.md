@@ -53,6 +53,9 @@ app/<feature>/... pages, registered in app/router.tsx
 
 DESIGN SYSTEM:
 
+- Mobile first: the app is a PWA installed on Android and iPhone, and on desktop as well. Base styles target a phone; `md:`/`lg:` breakpoints widen layouts for desktop. Dialogs, bottom sheets and popovers are fine for forms and details to save space. Touch targets ≥ 44 px, no hover-only interactions.
+- No dot separators in UI (`·`, `•` or similar glyphs between pieces of information, e.g. "mBank · 14/36 · 7,9%"). They are always a sign of weak UX: propose a better structure instead, such as separate lines, labelled values (a key-value grid), a badge or tag for status or type, or a natural phrase ("rata 14 z 36").
+
 - Add a primitive: `npx shadcn@latest add <name> -y </dev/null` (init is interactive; `components.json` already exists). The CLI may import `cn` from a package named `cn`: rewrite to `@/design/utils.ts` and `npm uninstall cn`. Replace `next-themes` usages; dark mode is the `.dark` class on `<html>` (`app/shell/colorScheme.ts`).
 - Compose from `app/design/ui` first, then Tailwind utilities with token classes (`bg-card`, `text-muted-foreground`, `text-income`, `text-expense`, `fill-chart-1`). No raw hex/oklch outside `app/index.css`.
 - New tokens: add the variable to `:root` and `.dark`, then map it in `@theme inline`.

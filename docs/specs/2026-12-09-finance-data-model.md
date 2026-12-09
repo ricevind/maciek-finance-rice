@@ -69,7 +69,7 @@ Loans and installment purchases share one table.
 
 ### expense_categories
 
-`id`, `code` (unique), `name`, `active`; `updated_by` is null only for seeded rows. Seeded: `zus` (ZUS), `tax_office` (Urząd Skarbowy), `salary` (employee salaries), `owner_draw` (owner's draw for living), `company` (general company expenses). New categories are rows, not migrations.
+`id`, `code` (unique), `name`, `active`; `updated_by` is null only for seeded rows. Seeded: `zus` (ZUS), `tax_office` (Urząd Skarbowy), `salary` (employee salaries), `owner_draw` (owner's draw for living), `company` (general company expenses), `machines` (Maszyny), `fuel` (Paliwo). New categories are rows, not migrations: the expense form creates one from a typed name, with `code` derived from it. Names are unique ignoring ASCII case.
 
 ### expenses
 
@@ -77,9 +77,9 @@ Loans and installment purchases share one table.
 
 ### notes
 
-`invoice_id`, `liability_id`, `expense_id` (exactly one set), `kind` (`agreement | contact | info`), `body`, `occurred_on` (when it was agreed; may be in the past).
+`invoice_id`, `liability_id`, `expense_id` (exactly one set), `body`.
 
-A note is edited in place and the UI shows its latest version. Earlier versions are in the audit log.
+A record has at most one note (unique per parent among rows not deleted). The note is edited in place; earlier versions are in the audit log. (Amended 2026-12-09 with the first UI design: `kind` and `occurred_on` dropped.)
 
 ### documents and document_links
 
