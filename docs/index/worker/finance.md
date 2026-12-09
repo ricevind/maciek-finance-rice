@@ -13,13 +13,20 @@
 - **Overdue** — an issued invoice past its due date; computed, not stored. [→](../../wiki/finance/model.md#invoices)
 - **Liability** · `liabilities` — a loan, installment purchase or leasing being repaid. [→](../../wiki/finance/model.md#liabilities)
 - **Installment** · `liability_installments` — one scheduled repayment: amount (X) and planned buffer (Y). [→](../../wiki/finance/model.md#liabilities)
-- **Payment** · `liability_payments` — money paid towards a liability; counts once confirmed. [→](../../wiki/finance/model.md#liabilities)
-- **Buffer** · `liabilityBalance().buffer` — confirmed payments minus installments due; negative is arrears. [→](../../wiki/finance/model.md#liabilities)
+- **Payment** · `liability_payments` — money paid on a liability: installment part and buffer part; counts once confirmed. [→](../../wiki/finance/model.md#liabilities)
+- **Buffer** · `liabilityBalance().buffer` — a liability's own pot: confirmed buffer parts minus withdrawals. [→](../../wiki/finance/model.md#liabilities)
+- **Wypłata z bufora** · `liability_buffer_withdrawals` — money taken out of the buffer; counts at once, cancelled not deleted. [→](../../wiki/finance/model.md#liabilities)
+- **Zaległość** · `liabilityBalance().arrears` — installments due by today not covered by confirmed payments. [→](../../wiki/finance/model.md#liabilities)
 - **Expense** · `expenses` — a major outflow: ZUS, tax office, salaries, owner's draw, company expenses. [→](../../wiki/finance/model.md#expenses)
 - **Note** · `notes` — the one free-text note of an invoice, liability or expense; its history is in the audit log. [→](../../wiki/finance/model.md#notes-and-documents)
 - **Document** · `documents` — metadata of an original file stored in R2. [→](../../wiki/finance/model.md#notes-and-documents)
 
 ## Files
 
+- `dates.ts` — [Finance model](../../wiki/finance/model.md)
 - `liability-balance.test.ts` — [Finance model](../../wiki/finance/model.md)
 - `liability-balance.ts` — [Finance model](../../wiki/finance/model.md)
+- `refs.ts` — [Finance model](../../wiki/finance/model.md)
+- `split-schedule.test.ts` — [Finance model](../../wiki/finance/model.md)
+- `split-schedule.ts` — [Finance model](../../wiki/finance/model.md)
+- `validation.ts` — [Finance model](../../wiki/finance/model.md)
