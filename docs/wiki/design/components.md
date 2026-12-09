@@ -21,6 +21,9 @@ The look of the app: tokens in `app/index.css`, shadcn/ui primitives, finance co
 - `app/design/` never imports `@api/*` or TanStack (lint enforced).
 - Colours come from tokens (`bg-card`, `text-income`, `var(--chart-1)`); no raw hex.
 - Money is formatted with `formatMoney` from integer minor units.
+- Layouts are mobile first: base styles target a phone, breakpoints (`md:`, `lg:`) widen them for desktop.
+- Dialogs, bottom sheets and popovers hold forms and details to save space on small screens.
+- Touch targets are at least 44 px; nothing depends on hover.
 - Dark mode is the `.dark` class on `<html>`, following the system setting.
 
 ## Code

@@ -21,6 +21,7 @@ covers:
 ## App
 
 - **SPA:** React 19, rendered in the browser. No SSR or RSC.
+- **Platform:** installable PWA on Android, iOS and desktop. One app with responsive layouts, not separate mobile and desktop apps.
 - **Routing:** TanStack Router with code-based routes in `app/router.tsx`. Not file-based.
 - **Server state:** TanStack Query through `app/api/*.api.ts` option factories.
 - **Styling:** Tailwind CSS v4 with tokens in `app/index.css`. No CSS-in-JS.
