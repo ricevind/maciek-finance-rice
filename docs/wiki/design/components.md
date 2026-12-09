@@ -24,6 +24,7 @@ The look of the app: tokens in `app/index.css`, shadcn/ui primitives, finance co
 - Layouts are mobile first: base styles target a phone, breakpoints (`md:`, `lg:`) widen them for desktop.
 - Dialogs, bottom sheets and popovers hold forms and details to save space on small screens.
 - Touch targets are at least 44 px; nothing depends on hover.
+- No dot separators (`·`, `•`) between pieces of information: use separate lines, labelled values, a badge or tag, or a natural phrase instead.
 - Dark mode is the `.dark` class on `<html>`, following the system setting.
 
 ## Code

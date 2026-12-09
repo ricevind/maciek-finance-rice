@@ -15,6 +15,7 @@ Answer three questions at a glance on a phone: who owes the company money (and w
 - UI copy is Polish; amounts in `zł` with a space as thousands separator (`formatMoney` with `pl-PL`). Code, routes and docs stay English.
 - Existing tokens and shadcn/ui primitives only (`Card`, `Sheet`, `Dialog`, `Tabs`, `Badge`, `Input`, `Button`). Income uses `text-income`, overdue, arrears and outflows use `text-expense`. Status is always a word in a badge, never colour alone.
 - Touch targets ≥ 44 px, primary actions 48 px; nothing on hover only.
+- No dot separators between pieces of information. Secondary facts go on their own line, into labelled values, or into a tag (Rata 14/36, ZUS, Faktura).
 
 ## Navigation
 
@@ -37,14 +38,21 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 - Search by counterparty or number; filter chips: Wszystkie, Nieopłacone, Przeterminowane, Oczekiwane, Zapłacone.
 - Row: counterparty, number (or "bez numeru" for expected), due date or days late, gross amount, status badge (Przeterminowana, Wystawiona, Oczekiwana, Zapłacona, Anulowana). A paid row shows days late when it was paid late.
 - Header line: count and total of the current filter.
-- Detail (sheet on phone, side panel on desktop): fields, **Oznacz jako zapłaconą** (asks for `paid_on`, default today), notes, documents.
+- Detail (sheet on phone, side panel on desktop): fields, **Oznacz jako zapłaconą** (asks for `paid_on`, default today), the note, documents.
 
 ### Zobowiązania (liabilities)
 
 - List: one card per liability, as on the desktop dashboard.
 - Detail: **Pozostało do spłaty** with progress; **Bufor** (green when positive, "zaległość" in red when negative) with the planned buffer under it; **Wpłacono (potwierdzone)** with unconfirmed count and amount; **Następna rata** with what is left to pay and **Dodaj wpłatę**.
-- Tabs: **Raty** (schedule; tap an installment to edit amount, buffer, date, note in a sheet), **Wpłaty** (payments, confirm or cancel planned ones), **Notatki**, **Pliki**.
+- The record's **Notatka** sits above the tabs (see Notes and documents).
+- Tabs: **Raty** (read-only schedule with **Edytuj harmonogram**), **Wpłaty** (payments, confirm or cancel planned ones), **Pliki**.
 - No schedule: the summary shows paid and remaining only, and **Utwórz harmonogram** replaces the Raty tab content.
+- **Edytuj harmonogram** (full screen): the whole schedule as rows (number, due date, X, buffer Y, state). Changes are a draft until **Zapisz (N)**; closing asks before discarding.
+  - Tap a row: **edit sheet** for one installment with date, X, Y, optional principal and interest, a checkbox "apply the amount to following installments", **Usuń** and **Gotowe**.
+  - Long-press: selection mode; the action bar changes **Kwota**, **Bufor**, **Daty** (shift by N days or set day of month) or **Usuń** for all selected rows.
+  - Changed rows show the old value struck through; the summary on top (total X, planned buffer, last date) shows the difference.
+  - Installments with confirmed payments that cover them are locked (padlock); their amount cannot change from here.
+  - **Dodaj ratę** at the end of the list.
 - **Utwórz harmonogram** sheet: count, first date, amount (X), buffer (Y), day of month; computed last date, totals and a preview of the first rows, then **Utwórz N rat**.
 
 ### Wydatki (expenses)
@@ -61,7 +69,8 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 
 ### Notes and documents
 
-- Every detail shows the latest version of each note, its kind, `occurred_on`, and who changed it last. No history UI (audit log only).
+- A record has exactly one note. The detail shows it as **Notatka** with **Edytuj**, the date and author of the last change, and **Historia zmian (N)**, which lists earlier versions from the audit log (read-only).
+- Data model change (to apply on the data model branch before the UI): `notes` gets a unique index per parent (`invoice_id`, `liability_id`, `expense_id`) among rows not deleted, and loses `kind` and `occurred_on`, which only made sense for many notes.
 - Pliki lists linked documents; upload comes with the R2 feature.
 
 ## PWA
@@ -71,7 +80,7 @@ Routes (TanStack Router, code-based): `/`, `/invoices`, `/invoices/$id`, `/liabi
 
 ## Out of scope
 
-- Audit log UI, imports, cash-flow forecast, dark-mode tuning beyond the existing tokens, Kontrahenci editing beyond the list.
+- Audit log UI beyond note history, imports, cash-flow forecast, dark-mode tuning beyond the existing tokens, Kontrahenci editing beyond the list.
 
 ## Open questions
 
