@@ -38,6 +38,7 @@ npm run typecheck wrangler types --check && tsc -b
 npm run build typecheck && vp build → dist/
 npm run deploy:production migrate prod D1, vp build, wrangler deploy
 npm run db:generate drizzle-kit → migrations/
+npm run db:audit-triggers -- <file> write audit triggers into a custom migration
 npm run db:migrate:local | db:migrate:remote
 npm run storybook | build-storybook
 npm run wiki | wiki:check | wiki:affected
@@ -51,6 +52,9 @@ app/design/ finance components (Stat, EmptyState, money) and charts/
 app/<feature>/... pages, registered in app/router.tsx
 
 DESIGN SYSTEM:
+
+- Mobile first: the app is a PWA installed on Android and iPhone, and on desktop as well. Base styles target a phone; `md:`/`lg:` breakpoints widen layouts for desktop. Dialogs, bottom sheets and popovers are fine for forms and details to save space. Touch targets ≥ 44 px, no hover-only interactions.
+- No dot separators in UI (`·`, `•` or similar glyphs between pieces of information, e.g. "mBank · 14/36 · 7,9%"). They are always a sign of weak UX: propose a better structure instead, such as separate lines, labelled values (a key-value grid), a badge or tag for status or type, or a natural phrase ("rata 14 z 36").
 
 - Add a primitive: `npx shadcn@latest add <name> -y </dev/null` (init is interactive; `components.json` already exists). The CLI may import `cn` from a package named `cn`: rewrite to `@/design/utils.ts` and `npm uninstall cn`. Replace `next-themes` usages; dark mode is the `.dark` class on `<html>` (`app/shell/colorScheme.ts`).
 - Compose from `app/design/ui` first, then Tailwind utilities with token classes (`bg-card`, `text-muted-foreground`, `text-income`, `text-expense`, `fill-chart-1`). No raw hex/oklch outside `app/index.css`.
@@ -71,7 +75,7 @@ DATA FETCHING (TanStack Query) — `app/api/` is the ONLY place that talks to th
 RULES:
 
 - Validate every input with zod (`@hono/zod-validator`).
-- Scope every query by `c.get("userId")` (IDOR). Never trust client-sent user ids.
+- Scope per-user tables by `c.get("userId")` (IDOR). Never trust client-sent user ids. Finance tables are shared: every write spreads `authoredBy(userId)`; deletes are soft (`deletedBy`).
 - Drizzle query builder only; no string-built SQL.
 - Mount new authenticated routes AFTER `.use(currentUser)` in `worker/index.ts`; keep the chain for RPC types.
 - Secrets/env-specific values: names in `.dev.vars.example`, set remotely with `wrangler secret put`, local values in `.dev.vars` (gitignored). Never commit them.

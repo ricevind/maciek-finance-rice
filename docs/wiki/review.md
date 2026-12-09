@@ -9,7 +9,7 @@ Important: breaks behavior, leaks data, or breaks a rule on a covering page. Eve
 ## Always check
 
 - Auth: every route after `/api/health` passes the Access token check; the dev bypass stays behind `import.meta.env.DEV`.
-- Scoping: every query filters by `c.var.userId`, never by a user id the client sends.
+- Scoping: per-user tables (`users`, `user_identities`) filter by `c.var.userId`, never by a user id the client sends. Finance tables are shared; every write to them carries `authoredBy(c.var.userId)`.
 - Validation: every param and JSON body goes through zod via `@hono/zod-validator`.
 - SQL: Drizzle's query builder only, no string-built SQL.
 - Money: integer minor units end to end; formatting only at the UI edge.

@@ -14,6 +14,7 @@
     "typecheck": "wrangler types --env-file .dev.vars.example --check && tsc -b",
     "deploy:production": "npm run db:migrate:remote && vp build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
+    "db:audit-triggers": "node scripts/audit-triggers.ts",
     "db:migrate:local": "wrangler d1 migrations apply maciek-finance-rice-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply maciek-finance-rice-db --remote",
     "storybook": "storybook dev -p 6006",
