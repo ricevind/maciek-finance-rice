@@ -41,7 +41,7 @@ What people see: Pulpit (the month at a glance), Faktury, Zobowiązania with the
 - `app/finance/format.ts`: dates, months, plurals, Polish labels and status tones.
 - `app/add/AddSheet.tsx`: the add sheet and its three forms.
 - `app/liabilities/scheduleDraft.ts`: the editor's draft model (even split, diff, bulk changes, payload).
-- `app/liabilities/BufferHistory.tsx`, `WithdrawalSheet.tsx`, `ConfirmPaymentSheet.tsx`: the buffer tab, withdrawals and confirming with the buffer part.
+- `app/liabilities/BufferHistory.tsx`, `WithdrawalSheet.tsx`, `ConfirmPaymentSheet.tsx`: the buffer tab (a withdrawal is cancelled with its X), withdrawals and confirming with the buffer part.
 - `app/liabilities/ScheduleEditor.tsx`: the full-screen schedule editor.
 - `app/notes/NoteCard.tsx`: note with history.
 - `app/counterparties/CounterpartyField.tsx`: counterparty autocomplete with inline create.

@@ -1,4 +1,5 @@
 import type { Payment, Withdrawal } from "@api/liabilities.api.ts";
+import { XIcon } from "lucide-react";
 import { EmptyState } from "@/design/EmptyState.tsx";
 import { formatMoney } from "@/design/money.ts";
 import { StatusBadge } from "@/design/StatusBadge.tsx";
@@ -54,8 +55,8 @@ export const BufferHistory = ({
         {entries.map((entry) => {
           const cancelled = entry.kind === "withdrawal" && entry.withdrawal.status === "cancelled";
           return (
-            <li key={entry.key} className="grid gap-2 px-3 py-2.5">
-              <div className="grid grid-cols-[1fr_auto] items-center gap-x-3">
+            <li key={entry.key} className="flex items-center gap-2 px-3 py-2.5">
+              <div className="grid flex-1 grid-cols-[1fr_auto] items-center gap-x-3">
                 <span
                   className={
                     cancelled
@@ -76,15 +77,18 @@ export const BufferHistory = ({
                   <span className="col-start-1 text-xs text-muted-foreground">{entry.withdrawal.note}</span>
                 )}
               </div>
-              {entry.kind === "withdrawal" && !cancelled && (
+              {entry.kind === "withdrawal" && !cancelled ? (
                 <Button
-                  variant="outline"
-                  size="touch"
+                  variant="ghost"
+                  size="icon-touch"
+                  aria-label="Anuluj wypłatę"
                   disabled={cancelPending}
                   onClick={() => onCancelWithdrawal(entry.withdrawal.id)}
                 >
-                  Anuluj wypłatę
+                  <XIcon aria-hidden />
                 </Button>
+              ) : (
+                <span className="size-11 shrink-0" aria-hidden />
               )}
             </li>
           );
