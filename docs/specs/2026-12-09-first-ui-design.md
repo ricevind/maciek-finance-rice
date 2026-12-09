@@ -1,6 +1,6 @@
 # First UI design
 
-Status: draft
+Status: approved
 
 The first screens of Maciek Finance on top of the [finance data model](2026-12-09-finance-data-model.md): a dashboard, invoices, liabilities with their schedule, expenses, and one "add" sheet for new records. Mobile first, installed as a PWA; the same app widens for desktop.
 
@@ -88,8 +88,10 @@ Applied in migrations 0004–0006 on this branch and recorded in the data model 
 
 - Audit log UI beyond note history, imports, cash-flow forecast, dark-mode tuning beyond the existing tokens, Kontrahenci editing beyond the list.
 
-## Open questions
+## Decisions on the open questions
 
-- Re-creating a schedule on a liability that already has installments and payments: replace only future installments, or block until the old schedule is deleted?
-- Salaries: one expense per employee or one monthly total (open in the data model spec; the add sheet works for both).
-- Should Pulpit show a net figure (do otrzymania − raty − wydatki) for the month, or wait for the cash-flow spec?
+Taken when Michał asked for the implementation (2026-12-09); each can be revisited.
+
+- Re-creating a schedule: **Utwórz harmonogram** is offered only while a liability has no installments. An existing schedule changes through **Edytuj harmonogram**, where installments covered by confirmed payments are locked.
+- Salaries: the add sheet works for one expense per employee or one monthly total; nothing in the UI forces either.
+- Pulpit shows no net figure (do otrzymania minus raty minus wydatki) until the cash-flow spec.

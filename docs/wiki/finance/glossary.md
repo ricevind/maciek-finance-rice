@@ -12,3 +12,5 @@
 - **Document** · `documents` — metadata of an original file stored in R2. [→](model.md#notes-and-documents)
 - **Zablokowana rata** · `installmentCoverage().locked` — an installment fully covered by confirmed payments; its amount is fixed. [→](api.md#rules)
 - **Pulpit** · `/api/dashboard` — the month at a glance: income, expenses and installments, kept apart. [→](api.md#endpoints)
+- **Edytor harmonogramu** · `ScheduleEditor` — the whole schedule as a draft, saved at once with **Zapisz (N)**. [→](screens.md#screens)
+- **Arkusz dodawania** · `AddSheet` — one sheet for a new expense, invoice or liability. [→](screens.md#screens)
