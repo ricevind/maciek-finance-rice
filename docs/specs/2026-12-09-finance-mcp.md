@@ -2,7 +2,7 @@
 
 Status: draft
 
-Michał wants Claude (and other MCP clients) to read and enter company finance data as the signed-in person, the same way `mcp-rice` does for gym-rice. This adds a dedicated remote MCP server, `maciek-finance-mcp-rice`, and an RPC entrypoint in this app for it to call.
+Michał wants Claude (and other MCP clients) to read and enter company finance data as the signed-in person, the same way `mcp-rice` does for gym-rice. This adds a dedicated remote MCP server, `maciek-finance-mcp-rice`, as a second Worker in this repo (folder `mcp/`), and an RPC entrypoint in the app Worker for it to call.
 
 ```
 MCP client ──OAuth 2.1──► maciek-finance-mcp-rice Worker ──service binding (RPC)──► maciek-finance-rice Worker ──► D1
@@ -17,11 +17,15 @@ MCP client ──OAuth 2.1──► maciek-finance-mcp-rice Worker ──service
 - Different lifecycle: the finance API is still moving (liabilities rework), so its contract bumps should not touch the gym server.
 - The code is copied from mcp-rice almost as is (OAuth provider, Access for SaaS sign-in, app module, contract envelope), so the cost of a second Worker is small.
 
+## Why in this repo (Michał, 2026-12-09)
+
+Unlike gym-rice and mcp-rice, the MCP Worker lives in `mcp/` here. The contract is imported directly from `worker/rpc/contract.ts`, so there is no copied file and no sync check: a change to the API, the contract and the tools lands in one PR, and typecheck fails when they disagree.
+
 ## Goals
 
-### This repo: `FinanceRpc` entrypoint
+### App Worker: `FinanceRpc` entrypoint
 
-- `worker/rpc/contract.ts`: self-contained types (`RpcIdentity`, `RpcResult<T>` envelope `{ ok, data } | { ok, status, error }`, inputs and outputs per method), `CONTRACT_VERSION`, changed additively only. The MCP repo keeps a byte-for-byte copy and CI fails when it is behind.
+- `worker/rpc/contract.ts`: self-contained types (`RpcIdentity`, `RpcResult<T>` envelope `{ ok, data } | { ok, status, error }`, inputs and outputs per method), `CONTRACT_VERSION`, changed additively only (the two Workers deploy separately, so the app ships first). `mcp/` imports it directly.
 - `worker/rpc/entrypoint.ts`: `class FinanceRpc extends WorkerEntrypoint<Env>`, exported from the Worker. Each method runs the same Hono `/api` app in-process through `hc<AppType>`, with a middleware that sets the caller's identity instead of verifying the Access JWT (only Workers in the same Cloudflare account can bind to a named entrypoint). `currentUser`, validation, `authoredBy(userId)` and the audit triggers stay exactly as for the SPA, so **every change made through MCP carries its author** in `updated_by` and in `audit_log`.
 - The public `/api` keeps verifying `Cf-Access-Jwt-Assertion`; nothing about the SPA changes.
 - Methods (v1, mapping 1:1 to existing routes):
@@ -44,14 +48,14 @@ MCP client ──OAuth 2.1──► maciek-finance-mcp-rice Worker ──service
 
 Liabilities methods follow whatever the [simpler liabilities](2026-12-09-simpler-liabilities.md) change ships (no interest, buffer pot, buffer withdrawals); they are added to the contract only once that lands.
 
-### New repo: `maciek-finance-mcp-rice`
+### New Worker: `mcp/` (`maciek-finance-mcp-rice`)
 
-Same shape as `mcp-rice`:
+Same shape as `mcp-rice`, as its own Worker with its own `mcp/wrangler.jsonc` (name `maciek-finance-mcp-rice`), `package.json` scripts and tsconfig, sharing the root `node_modules` and the Vite+ toolchain where it fits:
 
 - Cloudflare Worker, stateless MCP over Streamable HTTP at `/mcp` (`createMcpHandler` from `agents/mcp/server`, `McpServer` from `@modelcontextprotocol/server`).
 - `@cloudflare/workers-oauth-provider` as the OAuth server for clients (`/register`, `/authorize`, `/token`); sign-in goes upstream to a new Cloudflare Access for SaaS (OIDC) app. The ID token is verified (JWKS, `iss`, `aud`); the grant keeps only `sub`, `email`, `name` and scopes.
 - `FINANCE` service binding to `maciek-finance-rice`, entrypoint `FinanceRpc`. Every call passes `{ sub, email }` from the grant; tools never take a user id or email as input.
-- Refuses an app whose `contractVersion()` is older than its copy, checks every envelope, returns the app's 4xx message as a tool error and an outage as a short message.
+- Refuses an app whose `contractVersion()` is older than the one it was built with, checks every envelope, returns the app's 4xx message as a tool error and an outage as a short message.
 - Scopes `finance:read` and `finance:write`. Write tools register only when `finance:write` was granted.
 - Tools are `finance_<verb>_<thing>`: read tools carry `readOnlyHint`; `finance_cancel_liability_payment` is marked destructive and asks the agent to confirm with the person.
 
@@ -70,7 +74,7 @@ Same shape as `mcp-rice`:
 | `finance_save_note` | write |
 
 - Money in tools: decimal złote as strings with at most two decimals (`"1250.00"`), converted exactly to integer grosze for the app and back, like mcp-rice converts kg to grams. Counterparties and categories by name or id, created inline the way the UI does.
-- Tests: Vitest with a fake `FINANCE` binding; lint oxlint; TypeScript 7; CI checks the contract copy (needs a read token for this repo).
+- Tests: Vitest with a fake `FINANCE` binding, run by `vp test` with the rest; lint and format by `vp check`; the pre-commit hook covers it. Wiki: a `docs/wiki/platform/mcp.md` page.
 
 ## Setup (Michał, in Cloudflare)
 
@@ -80,7 +84,7 @@ Remote sessions have no Cloudflare credentials; this part is done by hand, once:
 2. Zero Trust → Access → Applications → SaaS → OIDC, name `maciek-finance-mcp-rice`, redirect `https://maciek-finance-mcp-rice.ricevind.workers.dev/callback`, policy: the same people as the maciek-finance-rice Access app.
 3. `npx wrangler kv namespace create OAUTH_KV`, id into `wrangler.jsonc`.
 4. Secrets: `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET`, `ACCESS_AUTHORIZATION_URL`, `ACCESS_TOKEN_URL`, `ACCESS_JWKS_URL`, `ACCESS_ISSUER`, `COOKIE_ENCRYPTION_KEY`.
-5. `npm run deploy`, then in Claude: Settings → Connectors → Add custom connector → `https://maciek-finance-mcp-rice.ricevind.workers.dev/mcp`.
+5. `npm run deploy:mcp` (wrangler deploy -c mcp/wrangler.jsonc), then in Claude: Settings → Connectors → Add custom connector → `https://maciek-finance-mcp-rice.ricevind.workers.dev/mcp`.
 
 ## Non-goals (v1)
 
