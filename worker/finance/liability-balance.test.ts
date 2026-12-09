@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { liabilityBalance, type InstallmentInput, type PaymentInput } from "./liability-balance.ts";
+import {
+  installmentCoverage,
+  liabilityBalance,
+  type InstallmentInput,
+  type PaymentInput,
+} from "./liability-balance.ts";
 
 const monthly = (count: number, amount: number, bufferAmount = 0): InstallmentInput[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -77,5 +82,17 @@ describe("liabilityBalance", () => {
 
     expect(balance.nextInstallment).toBeNull();
     expect(balance.buffer).toBe(1_500_00);
+  });
+});
+
+describe("installmentCoverage", () => {
+  it("applies payments in schedule order and locks covered installments", () => {
+    const coverage = installmentCoverage(monthly(3, 1_000_00), 1_500_00);
+
+    expect(coverage.map(({ leftToPay, locked }) => ({ leftToPay, locked }))).toEqual([
+      { leftToPay: 0, locked: true },
+      { leftToPay: 500_00, locked: false },
+      { leftToPay: 1_000_00, locked: false },
+    ]);
   });
 });

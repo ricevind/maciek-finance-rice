@@ -74,3 +74,22 @@ export const liabilityBalance = ({
     nextInstallment,
   };
 };
+
+/**
+ * How much of each installment is still to pay once confirmed payments are applied
+ * in schedule order. A fully covered installment is locked: its amount cannot change.
+ */
+export const installmentCoverage = <T extends Pick<InstallmentInput, "seqNo" | "amount">>(
+  installments: T[],
+  paidAmount: number,
+) => {
+  let runningTotal = 0;
+  return [...installments]
+    .sort((a, b) => a.seqNo - b.seqNo)
+    .map((installment) => {
+      const coveredBefore = Math.min(Math.max(paidAmount - runningTotal, 0), installment.amount);
+      runningTotal += installment.amount;
+      const leftToPay = installment.amount - coveredBefore;
+      return { ...installment, leftToPay, locked: leftToPay === 0 };
+    });
+};

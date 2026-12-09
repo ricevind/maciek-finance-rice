@@ -10,3 +10,5 @@
 - **Expense** · `expenses` — a major outflow: ZUS, tax office, salaries, owner's draw, company expenses. [→](model.md#expenses)
 - **Note** · `notes` — the one free-text note of an invoice, liability or expense; its history is in the audit log. [→](model.md#notes-and-documents)
 - **Document** · `documents` — metadata of an original file stored in R2. [→](model.md#notes-and-documents)
+- **Zablokowana rata** · `installmentCoverage().locked` — an installment fully covered by confirmed payments; its amount is fixed. [→](api.md#rules)
+- **Pulpit** · `/api/dashboard` — the month at a glance: income, expenses and installments, kept apart. [→](api.md#endpoints)
