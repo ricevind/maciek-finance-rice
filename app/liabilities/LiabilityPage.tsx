@@ -1,7 +1,12 @@
-import { cancelPaymentMutation, confirmPaymentMutation, liabilityQuery } from "@api/liabilities.api.ts";
+import {
+  cancelPaymentMutation,
+  cancelWithdrawalMutation,
+  liabilityQuery,
+  type Payment,
+} from "@api/liabilities.api.ts";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { LockIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowDownToLineIcon, LockIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/design/EmptyState.tsx";
@@ -12,30 +17,27 @@ import { StatusBadge } from "@/design/StatusBadge.tsx";
 import { Button } from "@/design/ui/button.tsx";
 import { Card, CardContent } from "@/design/ui/card.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/design/ui/tabs.tsx";
-import {
-  countOf,
-  formatDate,
-  formatRate,
-  liabilityKindLabel,
-  paymentStatus,
-  todayIso,
-} from "../finance/format.ts";
+import { countOf, formatDate, liabilityKindLabel, paymentStatus, todayIso } from "../finance/format.ts";
 import { NoteCard } from "../notes/NoteCard.tsx";
 import { PageHeader } from "../shell/PageHeader.tsx";
 import { CreateScheduleSheet } from "./CreateScheduleSheet.tsx";
-import { bufferValue } from "./bufferValue.ts";
+import { arrearsValue, bufferValue } from "./bufferValue.ts";
+import { BufferHistory } from "./BufferHistory.tsx";
+import { ConfirmPaymentSheet } from "./ConfirmPaymentSheet.tsx";
 import { installmentState } from "./installmentState.ts";
 import { PaymentSheet } from "./PaymentSheet.tsx";
 import { ScheduleEditor } from "./ScheduleEditor.tsx";
+import { WithdrawalSheet } from "./WithdrawalSheet.tsx";
 
 const route = getRouteApi("/liabilities/$id");
 
 export const LiabilityPage = () => {
   const { id } = route.useParams();
   const { data: liability } = useSuspenseQuery(liabilityQuery(id));
-  const [sheet, setSheet] = useState<"payment" | "schedule" | "editor" | null>(null);
-  const confirm = useMutation(confirmPaymentMutation());
+  const [sheet, setSheet] = useState<"payment" | "schedule" | "editor" | "withdrawal" | null>(null);
+  const [confirming, setConfirming] = useState<Payment | null>(null);
   const cancel = useMutation(cancelPaymentMutation());
+  const cancelWithdrawal = useMutation(cancelWithdrawalMutation());
   const { balance } = liability;
   const today = todayIso();
   const hasSchedule = liability.installments.length > 0;
@@ -70,12 +72,8 @@ export const LiabilityPage = () => {
               </div>
               <LabeledValues
                 items={[
-                  {
-                    ...bufferValue(balance.buffer),
-                    ...(balance.plannedBuffer !== null
-                      ? { hint: `planowany ${formatMoney(balance.plannedBuffer)}` }
-                      : {}),
-                  },
+                  bufferValue(balance),
+                  ...(arrearsValue(balance) ? [arrearsValue(balance)!] : []),
                   {
                     label: "Wpłacono (potwierdzone)",
                     value: formatMoney(balance.paidAmount),
@@ -84,8 +82,8 @@ export const LiabilityPage = () => {
                         ? `${countOf(balance.unconfirmedCount, ["niepotwierdzona", "niepotwierdzone", "niepotwierdzonych"])} na ${formatMoney(balance.unconfirmedAmount)}`
                         : undefined,
                   },
-                  { label: "Kwota zobowiązania", value: formatMoney(liability.principalAmount) },
-                  { label: "Oprocentowanie", value: formatRate(liability.interestRateBp) },
+                  { label: "Kwota zobowiązania", value: formatMoney(liability.amount) },
+                  { label: "Ostatnia rata", value: formatDate(liability.lastDueDate) },
                 ]}
               />
             </CardContent>
@@ -102,8 +100,8 @@ export const LiabilityPage = () => {
                 )}
               </div>
               <p className="text-2xl font-semibold">{next ? formatMoney(next.leftToPay) : "brak"}</p>
-              {next && next.leftToPay > 0 && (
-                <p className="text-xs text-muted-foreground">zostało do zapłaty po buforze</p>
+              {next && next.bufferAmount > 0 && (
+                <p className="text-xs text-muted-foreground">i bufor {formatMoney(next.bufferAmount)}</p>
               )}
               <Button size="touch-lg" onClick={() => setSheet("payment")}>
                 <PlusIcon aria-hidden />
@@ -119,6 +117,7 @@ export const LiabilityPage = () => {
           <TabsList className="h-11! w-full">
             <TabsTrigger value="installments">Raty</TabsTrigger>
             <TabsTrigger value="payments">Wpłaty</TabsTrigger>
+            <TabsTrigger value="buffer">Bufor</TabsTrigger>
             <TabsTrigger value="files">Pliki</TabsTrigger>
           </TabsList>
 
@@ -167,7 +166,7 @@ export const LiabilityPage = () => {
             ) : (
               <EmptyState
                 title="Brak harmonogramu"
-                description="Saldo pokazuje tylko wpłaty i to, co zostało. Utwórz harmonogram, aby śledzić raty i bufor."
+                description="Saldo pokazuje tylko wpłaty i to, co zostało. Utwórz harmonogram, aby śledzić raty."
                 action={
                   <Button size="touch-lg" onClick={() => setSheet("schedule")}>
                     Utwórz harmonogram
@@ -191,6 +190,11 @@ export const LiabilityPage = () => {
                           <span className="font-semibold">{formatMoney(payment.amount)}</span>
                           <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
                           <span className="text-xs text-muted-foreground">{formatDate(payment.paidOn)}</span>
+                          {payment.bufferAmount > 0 && (
+                            <span className="col-start-1 text-xs text-muted-foreground">
+                              bufor {formatMoney(payment.bufferAmount)}
+                            </span>
+                          )}
                         </div>
                         {payment.status === "planned" && (
                           <div className="grid grid-cols-2 gap-2">
@@ -207,16 +211,7 @@ export const LiabilityPage = () => {
                             >
                               Anuluj
                             </Button>
-                            <Button
-                              size="touch"
-                              disabled={confirm.isPending}
-                              onClick={() =>
-                                confirm.mutate(
-                                  { id, paymentId: payment.id },
-                                  { onSuccess: () => toast.success("Wpłata potwierdzona") },
-                                )
-                              }
-                            >
+                            <Button size="touch" onClick={() => setConfirming(payment)}>
                               Potwierdź
                             </Button>
                           </div>
@@ -227,6 +222,32 @@ export const LiabilityPage = () => {
                 </ul>
               </Card>
             )}
+          </TabsContent>
+
+          <TabsContent value="buffer" className="grid content-start gap-3 pt-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">W buforze {formatMoney(balance.buffer)}</p>
+              <Button
+                variant="outline"
+                size="touch"
+                disabled={balance.buffer <= 0}
+                onClick={() => setSheet("withdrawal")}
+              >
+                <ArrowDownToLineIcon aria-hidden />
+                Wypłać z bufora
+              </Button>
+            </div>
+            <BufferHistory
+              payments={liability.payments}
+              withdrawals={liability.withdrawals}
+              cancelPending={cancelWithdrawal.isPending}
+              onCancelWithdrawal={(withdrawalId) =>
+                cancelWithdrawal.mutate(
+                  { id, withdrawalId },
+                  { onSuccess: () => toast.success("Wypłata anulowana") },
+                )
+              }
+            />
           </TabsContent>
 
           <TabsContent value="files" className="pt-2">
@@ -242,11 +263,28 @@ export const LiabilityPage = () => {
         key={sheet === "payment" ? "open" : "closed"}
         liabilityId={id}
         suggestedAmount={next?.leftToPay || null}
+        suggestedBuffer={next?.bufferAmount ?? 0}
         open={sheet === "payment"}
         onOpenChange={(open) => setSheet(open ? "payment" : null)}
       />
+      <WithdrawalSheet
+        key={sheet === "withdrawal" ? "withdrawal-open" : "withdrawal-closed"}
+        liabilityId={id}
+        available={balance.buffer}
+        open={sheet === "withdrawal"}
+        onOpenChange={(open) => setSheet(open ? "withdrawal" : null)}
+      />
+      {confirming && (
+        <ConfirmPaymentSheet
+          liabilityId={id}
+          payment={confirming}
+          suggestedBuffer={next?.bufferAmount ?? 0}
+          onClose={() => setConfirming(null)}
+        />
+      )}
       <CreateScheduleSheet
         liabilityId={id}
+        total={liability.amount}
         open={sheet === "schedule"}
         onOpenChange={(open) => setSheet(open ? "schedule" : null)}
       />

@@ -463,16 +463,6 @@ const RowEditSheet = ({
               setDraft((current) => ({ ...current, bufferAmount: bufferAmount ?? 0 }))
             }
           />
-          <MoneyField
-            label="Kapitał (opcjonalnie)"
-            value={draft.principalAmount}
-            onChange={(principalAmount) => setDraft((current) => ({ ...current, principalAmount }))}
-          />
-          <MoneyField
-            label="Odsetki (opcjonalnie)"
-            value={draft.interestAmount}
-            onChange={(interestAmount) => setDraft((current) => ({ ...current, interestAmount }))}
-          />
         </div>
         {!row.locked && (
           <label className="flex min-h-11 items-center gap-3 text-sm">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   changeCount,
-  generateSchedule,
+  splitSchedule,
   setDayOfMonth,
   summarize,
   toDraft,
@@ -16,8 +16,6 @@ const saved = toDraft([
     dueDate: "2026-01-10",
     amount: 100_00,
     bufferAmount: 0,
-    principalAmount: null,
-    interestAmount: null,
   },
   {
     id: 2,
@@ -25,24 +23,22 @@ const saved = toDraft([
     dueDate: "2026-02-10",
     amount: 100_00,
     bufferAmount: 0,
-    principalAmount: null,
-    interestAmount: null,
   },
 ]);
 
 describe("schedule draft", () => {
-  it("generates monthly rows on a day of month", () => {
-    const rows = generateSchedule({
+  it("splits the total into monthly rows on the first one's day of month", () => {
+    const rows = splitSchedule({
+      total: 1_500_01,
       count: 3,
       firstDate: "2026-01-31",
-      amount: 500_00,
       bufferAmount: 50_00,
-      dayOfMonth: 31,
     });
     expect(rows.map((row) => row.dueDate)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(rows.map((row) => row.amount)).toEqual([500_00, 500_00, 500_01]);
     expect(summarize(rows)).toMatchObject({
       count: 3,
-      total: 1_500_00,
+      total: 1_500_01,
       buffer: 150_00,
       lastDate: "2026-03-31",
     });

@@ -7,8 +7,6 @@ const installment = (id: number, seqNo: number, locked = false): ExistingInstall
   dueDate: `2026-0${seqNo}-10`,
   amount: 1_000_00,
   bufferAmount: 0,
-  principalAmount: null,
-  interestAmount: null,
   locked,
 });
 

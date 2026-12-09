@@ -36,6 +36,8 @@ export const financeHandlers = (): RequestHandler[] => [
   http.put("/api/liabilities/:id/schedule", () => HttpResponse.json({ deleted: 0, updated: 0, inserted: 0 })),
   http.post("/api/liabilities/:id/payments", () => HttpResponse.json({ id: 3 }, { status: 201 })),
   http.post("/api/liabilities/:id/payments/:paymentId/:action", ok),
+  http.post("/api/liabilities/:id/buffer-withdrawals", () => HttpResponse.json({ id: 2 }, { status: 201 })),
+  http.post("/api/liabilities/:id/buffer-withdrawals/:withdrawalId/cancel", ok),
   http.put("/api/notes", () => HttpResponse.json(liability.note)),
   http.get("/api/notes/:id/history", () =>
     HttpResponse.json([

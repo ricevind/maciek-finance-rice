@@ -12,16 +12,13 @@ describe("/api/dashboard", () => {
       dueDate: daysFromToday(-3),
       netAmount: 1_000_00,
     });
-    const loan = await request("POST", "/liabilities", {
+    await request("POST", "/liabilities", {
       kind: "loan",
       counterparty: { name: "Bank", kind: "lender" },
       name: "Kredyt",
-      principalAmount: 10_000_00,
-      startDate: daysFromToday(-60),
-    });
-    const { id } = (await loan.json()) as { id: number };
-    await request("PUT", `/liabilities/${id}/schedule`, {
-      installments: [{ dueDate: daysFromToday(0), amount: 700_00, bufferAmount: 0 }],
+      amount: 700_00,
+      installmentCount: 1,
+      firstDueDate: daysFromToday(0),
     });
 
     const response = await request("GET", "/dashboard");

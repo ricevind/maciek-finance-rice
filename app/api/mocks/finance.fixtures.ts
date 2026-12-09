@@ -127,8 +127,6 @@ const installments: LiabilityDetail["installments"] = Array.from({ length: 12 },
     dueDate: `${index < 3 ? 2026 : 2027}-${String(((index + 9) % 12) + 1).padStart(2, "0")}-10`,
     amount: 5_600_00,
     bufferAmount: 400_00,
-    principalAmount: null,
-    interestAmount: null,
     leftToPay: paid ? 0 : index === 5 ? 400_00 : 5_600_00,
     locked: paid,
   };
@@ -140,22 +138,24 @@ export const liability: LiabilityDetail = {
   status: "active",
   name: "Kredyt na koparkę",
   currency: "PLN",
-  principalAmount: 60_000_00,
+  amount: 67_200_00,
   totalToRepay: 67_200_00,
-  interestRateBp: 790,
   startDate: "2026-02-10",
   endDate: null,
   description: null,
   counterpartyId: 3,
   counterpartyName: "mBank",
+  lastDueDate: installments.at(-1)!.dueDate,
   balance: {
+    totalToRepay: 67_200_00,
     paidAmount: 33_200_00,
     remainingAmount: 34_000_00,
     unconfirmedCount: 1,
-    unconfirmedAmount: 5_600_00,
-    buffer: 5_200_00,
+    unconfirmedAmount: 6_000_00,
+    buffer: 1_200_00,
     plannedBuffer: 4_800_00,
-    nextInstallment: { seqNo: 6, dueDate: "2027-02-10", leftToPay: 400_00 },
+    arrears: 0,
+    nextInstallment: { seqNo: 6, dueDate: "2027-02-10", leftToPay: 400_00, bufferAmount: 400_00 },
   },
   installments,
   payments: [
@@ -166,6 +166,7 @@ export const liability: LiabilityDetail = {
       status: "confirmed",
       paidOn: "2026-12-01",
       amount: 33_200_00,
+      bufferAmount: 2_000_00,
       confirmedAt: "2026-12-01T10:00:00.000Z",
       note: null,
     },
@@ -176,8 +177,19 @@ export const liability: LiabilityDetail = {
       status: "planned",
       paidOn: "2026-12-09",
       amount: 5_600_00,
+      bufferAmount: 400_00,
       confirmedAt: null,
       note: null,
+    },
+  ],
+  withdrawals: [
+    {
+      id: 1,
+      liabilityId: 1,
+      status: "done",
+      withdrawnOn: "2026-11-20",
+      amount: 800_00,
+      note: "Naprawa koparki",
     },
   ],
   note: {
@@ -189,7 +201,13 @@ export const liability: LiabilityDetail = {
   },
 };
 
-const { installments: _installments, payments: _payments, note: _note, ...liabilitySummary } = liability;
+const {
+  installments: _installments,
+  payments: _payments,
+  withdrawals: _withdrawals,
+  note: _note,
+  ...liabilitySummary
+} = liability;
 export { liabilitySummary };
 
 export const dashboard: Dashboard = {

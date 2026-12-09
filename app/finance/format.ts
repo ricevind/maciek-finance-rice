@@ -105,9 +105,3 @@ export const counterpartyKindLabel: Record<
   owner: "Właściciel",
   other: "Inny",
 };
-
-/** Basis points → `7,9%`. */
-export const formatRate = (basisPoints: number | null) =>
-  basisPoints === null
-    ? "brak"
-    : `${(basisPoints / 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 })}%`;

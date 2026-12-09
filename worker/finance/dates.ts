@@ -18,3 +18,12 @@ export const monthBounds = (month: string) => {
 /** Whole days from `from` to `to` (both `YYYY-MM-DD`). */
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/** `date` moved by `by` months, on `dayOfMonth` (default: the same day) clamped to the month's last day. */
+export const addMonths = (date: string, by: number, dayOfMonth = Number(date.slice(8, 10))) => {
+  const [year, month] = date.split("-").map(Number) as [number, number];
+  const target = new Date(Date.UTC(year, month - 1 + by, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(dayOfMonth, lastDay));
+  return target.toISOString().slice(0, 10);
+};

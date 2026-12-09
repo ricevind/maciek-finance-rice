@@ -1,6 +1,12 @@
 import { and, asc, eq, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import type { createDb } from "../db/client.ts";
-import { counterparties, liabilities, liabilityInstallments, liabilityPayments } from "../db/schema.ts";
+import {
+  counterparties,
+  liabilities,
+  liabilityBufferWithdrawals,
+  liabilityInstallments,
+  liabilityPayments,
+} from "../db/schema.ts";
 import { installmentCoverage, liabilityBalance } from "../finance/liability-balance.ts";
 
 type Db = ReturnType<typeof createDb>;
@@ -11,9 +17,7 @@ const liabilityColumns = {
   status: liabilities.status,
   name: liabilities.name,
   currency: liabilities.currency,
-  principalAmount: liabilities.principalAmount,
-  totalToRepay: liabilities.totalToRepay,
-  interestRateBp: liabilities.interestRateBp,
+  amount: liabilities.principalAmount,
   startDate: liabilities.startDate,
   endDate: liabilities.endDate,
   description: liabilities.description,
@@ -28,8 +32,6 @@ const installmentColumns = {
   dueDate: liabilityInstallments.dueDate,
   amount: liabilityInstallments.amount,
   bufferAmount: liabilityInstallments.bufferAmount,
-  principalAmount: liabilityInstallments.principalAmount,
-  interestAmount: liabilityInstallments.interestAmount,
 };
 
 const paymentColumns = {
@@ -39,12 +41,22 @@ const paymentColumns = {
   status: liabilityPayments.status,
   paidOn: liabilityPayments.paidOn,
   amount: liabilityPayments.amount,
+  bufferAmount: liabilityPayments.bufferAmount,
   confirmedAt: liabilityPayments.confirmedAt,
   note: liabilityPayments.note,
 };
 
+const withdrawalColumns = {
+  id: liabilityBufferWithdrawals.id,
+  liabilityId: liabilityBufferWithdrawals.liabilityId,
+  status: liabilityBufferWithdrawals.status,
+  withdrawnOn: liabilityBufferWithdrawals.withdrawnOn,
+  amount: liabilityBufferWithdrawals.amount,
+  note: liabilityBufferWithdrawals.note,
+};
+
 /**
- * Liabilities with their schedule, payments and computed balance. Installments carry
+ * Liabilities with their schedule, payments, buffer withdrawals and computed balance. Installments carry
  * what is left to pay on each after confirmed payments, and whether they are locked.
  */
 export const loadLiabilities = async (db: Db, today: string, where?: SQL) => {
@@ -56,7 +68,7 @@ export const loadLiabilities = async (db: Db, today: string, where?: SQL) => {
     .orderBy(asc(liabilities.status), asc(liabilities.name));
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [installments, payments] = await Promise.all([
+  const [installments, payments, withdrawals] = await Promise.all([
     db
       .select(installmentColumns)
       .from(liabilityInstallments)
@@ -73,20 +85,37 @@ export const loadLiabilities = async (db: Db, today: string, where?: SQL) => {
         ),
       )
       .orderBy(asc(liabilityPayments.paidOn), asc(liabilityPayments.id)),
+    db
+      .select(withdrawalColumns)
+      .from(liabilityBufferWithdrawals)
+      .where(
+        and(
+          inArray(liabilityBufferWithdrawals.liabilityId, ids),
+          isNull(liabilityBufferWithdrawals.deletedAt),
+        ),
+      )
+      .orderBy(asc(liabilityBufferWithdrawals.withdrawnOn), asc(liabilityBufferWithdrawals.id)),
   ]);
 
   return rows.map((liability) => {
     const schedule = installments.filter((installment) => installment.liabilityId === liability.id);
     const ownPayments = payments.filter((payment) => payment.liabilityId === liability.id);
-    const scheduledTotal = schedule.reduce((total, installment) => total + installment.amount, 0);
-    const totalToRepay = liability.totalToRepay ?? (scheduledTotal || liability.principalAmount);
-    const balance = liabilityBalance({ totalToRepay, installments: schedule, payments: ownPayments, today });
+    const ownWithdrawals = withdrawals.filter((withdrawal) => withdrawal.liabilityId === liability.id);
+    const balance = liabilityBalance({
+      amount: liability.amount,
+      installments: schedule,
+      payments: ownPayments,
+      withdrawals: ownWithdrawals,
+      today,
+    });
     return {
       ...liability,
-      totalToRepay,
+      totalToRepay: balance.totalToRepay,
+      lastDueDate: schedule.at(-1)?.dueDate ?? liability.endDate,
       balance,
       installments: installmentCoverage(schedule, balance.paidAmount),
       payments: ownPayments,
+      withdrawals: ownWithdrawals,
     };
   });
 };

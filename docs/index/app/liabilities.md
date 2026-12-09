@@ -13,6 +13,9 @@
 
 ## Files
 
+- `BufferHistory.tsx` — [Finance screens](../../wiki/finance/screens.md)
+- `BufferPartField.tsx` — [Finance screens](../../wiki/finance/screens.md)
+- `ConfirmPaymentSheet.tsx` — [Finance screens](../../wiki/finance/screens.md)
 - `CreateScheduleSheet.tsx` — [Finance screens](../../wiki/finance/screens.md)
 - `LiabilitiesPage.tsx` — [Finance screens](../../wiki/finance/screens.md)
 - `LiabilityCard.tsx` — [Finance screens](../../wiki/finance/screens.md)
@@ -20,6 +23,8 @@
 - `LiabilityPage.tsx` — [Finance screens](../../wiki/finance/screens.md)
 - `PaymentSheet.tsx` — [Finance screens](../../wiki/finance/screens.md)
 - `ScheduleEditor.tsx` — [Finance screens](../../wiki/finance/screens.md)
+- `WithdrawalSheet.tsx` — [Finance screens](../../wiki/finance/screens.md)
+- `bufferPart.ts` — [Finance screens](../../wiki/finance/screens.md)
 - `bufferValue.ts` — [Finance screens](../../wiki/finance/screens.md)
 - `installmentState.ts` — [Finance screens](../../wiki/finance/screens.md)
 - `scheduleDraft.test.ts` — [Finance screens](../../wiki/finance/screens.md)

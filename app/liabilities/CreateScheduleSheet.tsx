@@ -9,38 +9,32 @@ import { Button } from "@/design/ui/button.tsx";
 import { DateField } from "../add/formParts.tsx";
 import { addMonths, countOf, formatDate, todayIso } from "../finance/format.ts";
 import { ResponsiveSheet } from "../shell/ResponsiveSheet.tsx";
-import { generateSchedule, summarize } from "./scheduleDraft.ts";
+import { splitSchedule, summarize } from "./scheduleDraft.ts";
 
 const FORM_ID = "create-schedule-form";
 
-/** Bulk-creates the schedule of a liability that has none. */
+/** Creates the schedule of an older liability that has none, splitting its amount evenly. */
 export const CreateScheduleSheet = ({
   liabilityId,
+  total,
   open,
   onOpenChange,
 }: {
   liabilityId: number;
+  /** The liability's amount, split into the installments. */
+  total: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
   const mutation = useMutation(saveScheduleMutation());
   const [count, setCount] = useState("12");
   const [firstDate, setFirstDate] = useState(addMonths(todayIso(), 1, 10));
-  const [amount, setAmount] = useState<number | null>(null);
   const [buffer, setBuffer] = useState<number | null>(0);
-  const [day, setDay] = useState("10");
 
-  const countValue = Math.min(Math.max(Number(count) || 0, 0), 600);
-  const dayValue = Math.min(Math.max(Number(day) || 1, 1), 31);
+  const countValue = Math.min(Math.max(Math.trunc(Number(count)) || 0, 0), 600);
   const rows =
-    countValue > 0 && amount && firstDate
-      ? generateSchedule({
-          count: countValue,
-          firstDate,
-          amount,
-          bufferAmount: buffer ?? 0,
-          dayOfMonth: dayValue,
-        })
+    countValue > 0 && firstDate
+      ? splitSchedule({ total, count: countValue, firstDate, bufferAmount: buffer ?? 0 })
       : [];
   const summary = summarize(rows);
 
@@ -86,16 +80,11 @@ export const CreateScheduleSheet = ({
             onChange={(event) => setCount(event.target.value)}
           />
           <DateField label="Pierwsza rata" required value={firstDate} onChange={setFirstDate} />
-          <MoneyField label="Rata (X)" required value={amount} onChange={setAmount} />
-          <MoneyField label="Bufor (Y)" value={buffer} onChange={setBuffer} hint="Planowana nadwyżka" />
-          <TextField
-            label="Dzień miesiąca"
-            inputMode="numeric"
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-            hint="Dla kolejnych rat"
-          />
+          <MoneyField label="Bufor przy racie" value={buffer} onChange={setBuffer} hint="Opcjonalnie" />
         </div>
+        <p className="text-sm text-muted-foreground">
+          Kwota {formatMoney(total)} podzielona na równe raty, reszta groszy w ostatniej.
+        </p>
         {rows.length > 0 && (
           <>
             <LabeledValues

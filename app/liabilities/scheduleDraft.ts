@@ -4,8 +4,6 @@ export type ScheduleValues = {
   dueDate: string;
   amount: number;
   bufferAmount: number;
-  principalAmount: number | null;
-  interestAmount: number | null;
 };
 
 export type DraftRow = ScheduleValues & {
@@ -18,40 +16,37 @@ export type DraftRow = ScheduleValues & {
   deleted?: boolean;
 };
 
-export const generateSchedule = ({
+/**
+ * `total` split into `count` monthly installments: `floor(total / count)` each, the
+ * remainder on the last one. Installment N is due N−1 months after the first, on its
+ * day of month. Mirrors `worker/finance/split-schedule.ts`, which the API uses.
+ */
+export const splitSchedule = ({
+  total,
   count,
   firstDate,
-  amount,
   bufferAmount,
-  dayOfMonth,
 }: {
+  total: number;
   count: number;
   firstDate: string;
-  amount: number;
   bufferAmount: number;
-  dayOfMonth: number;
-}): ScheduleValues[] =>
-  Array.from({ length: count }, (_, index) => ({
-    dueDate: index === 0 ? firstDate : addMonths(firstDate, index, dayOfMonth),
-    amount,
+}): ScheduleValues[] => {
+  const base = Math.floor(total / count);
+  return Array.from({ length: count }, (_, index) => ({
+    dueDate: addMonths(firstDate, index),
+    amount: index === count - 1 ? total - base * (count - 1) : base,
     bufferAmount,
-    principalAmount: null,
-    interestAmount: null,
   }));
+};
 
 export const toDraft = (installments: (ScheduleValues & { id: number; locked: boolean })[]): DraftRow[] =>
-  installments.map(({ id, locked, dueDate, amount, bufferAmount, principalAmount, interestAmount }) => {
-    const values = { dueDate, amount, bufferAmount, principalAmount, interestAmount };
+  installments.map(({ id, locked, dueDate, amount, bufferAmount }) => {
+    const values = { dueDate, amount, bufferAmount };
     return { key: String(id), id, locked, ...values, original: values };
   });
 
-const fields: (keyof ScheduleValues)[] = [
-  "dueDate",
-  "amount",
-  "bufferAmount",
-  "principalAmount",
-  "interestAmount",
-];
+const fields: (keyof ScheduleValues)[] = ["dueDate", "amount", "bufferAmount"];
 
 export const changedFields = (row: DraftRow) =>
   row.original ? fields.filter((field) => row[field] !== row.original![field]) : fields;
@@ -65,13 +60,11 @@ export const changeCount = (rows: DraftRow[]) => rows.filter(isChanged).length;
 export const toScheduleInput = (rows: DraftRow[]) =>
   rows
     .filter((row) => !row.deleted)
-    .map(({ id, dueDate, amount, bufferAmount, principalAmount, interestAmount }) => ({
+    .map(({ id, dueDate, amount, bufferAmount }) => ({
       ...(id === undefined ? {} : { id }),
       dueDate,
       amount,
       bufferAmount,
-      principalAmount,
-      interestAmount,
     }));
 
 export const summarize = (rows: (ScheduleValues & { deleted?: boolean })[]) => {
@@ -117,7 +110,5 @@ export const newRowAfter = (rows: DraftRow[]): DraftRow => {
     dueDate: last ? addMonths(last.dueDate, 1) : addDays(todayIso(), 30),
     amount: last?.amount ?? 0,
     bufferAmount: last?.bufferAmount ?? 0,
-    principalAmount: null,
-    interestAmount: null,
   };
 };

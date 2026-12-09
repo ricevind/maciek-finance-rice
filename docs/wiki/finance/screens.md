@@ -18,11 +18,11 @@ What people see: Pulpit (the month at a glance), Faktury, Zobowiązania with the
 
 - **Pulpit** (`/`): three separate cards for income, expenses and loan installments of the month, then unpaid invoices beside the long-term liabilities.
 - **Faktury** (`/invoices?filter=&q=`): search, filter chips, count and total; `/invoices/$id` opens the detail as a sheet over the list, with **Oznacz jako zapłaconą**.
-- **Zobowiązania** (`/liabilities`, `/liabilities/$id`): balance, buffer or arrears, next installment and **Dodaj wpłatę**; tabs Raty, Wpłaty (confirm or cancel planned ones), Pliki.
+- **Zobowiązania** (`/liabilities`, `/liabilities/$id`): balance, buffer, arrears when there is any, next installment and **Dodaj wpłatę** (installment part plus **Wpłacono też bufor**); tabs Raty, Wpłaty (confirm, marking the buffer, or cancel planned ones), Bufor (deposits and withdrawals, **Wypłać z bufora**), Pliki.
 - **Edytuj harmonogram**: the whole schedule as a draft. Tap a row to edit it, long-press or **Zaznacz** to change amount, buffer or dates of many; **Zapisz (N)** sends it in one request.
-- **Utwórz harmonogram**: only offered while a liability has no installments.
+- **Utwórz harmonogram**: only offered while a liability has no installments (older ones); splits its amount evenly.
 - **Wydatki** (`/expenses?month=`): month switcher, totals per category, rows; `/expenses/$id` as a sheet with **Oznacz jako zapłacony**.
-- **Add sheet** (the **+**): Wydatek, Faktura or Zobowiązanie, preselected from the current section. Counterparty and category are typed with autocomplete; an unknown name is created with the record.
+- **Add sheet** (the **+**): Wydatek, Faktura or Zobowiązanie, preselected from the current section. Zobowiązanie asks only for kind, lender, name, amount, number of installments, first installment date and an optional buffer per installment, and previews the split. Counterparty and category are typed with autocomplete; an unknown name is created with the record.
 - **Notatka**: one per record, with **Historia zmian (N)** from the audit log.
 
 ## Rules
@@ -40,7 +40,8 @@ What people see: Pulpit (the month at a glance), Faktury, Zobowiązania with the
 
 - `app/finance/format.ts`: dates, months, plurals, Polish labels and status tones.
 - `app/add/AddSheet.tsx`: the add sheet and its three forms.
-- `app/liabilities/scheduleDraft.ts`: the editor's draft model (generate, diff, bulk changes, payload).
+- `app/liabilities/scheduleDraft.ts`: the editor's draft model (even split, diff, bulk changes, payload).
+- `app/liabilities/BufferHistory.tsx`, `WithdrawalSheet.tsx`, `ConfirmPaymentSheet.tsx`: the buffer tab, withdrawals and confirming with the buffer part.
 - `app/liabilities/ScheduleEditor.tsx`: the full-screen schedule editor.
 - `app/notes/NoteCard.tsx`: note with history.
 - `app/counterparties/CounterpartyField.tsx`: counterparty autocomplete with inline create.

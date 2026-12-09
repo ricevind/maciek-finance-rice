@@ -9,6 +9,9 @@ const liability = apiClient.api.liabilities[":id"];
 export type CreateLiabilityInput = InferRequestType<typeof apiClient.api.liabilities.$post>["json"];
 export type ScheduleInput = InferRequestType<(typeof liability)["schedule"]["$put"]>["json"]["installments"];
 export type CreatePaymentInput = InferRequestType<(typeof liability)["payments"]["$post"]>["json"];
+export type CreateWithdrawalInput = InferRequestType<
+  (typeof liability)["buffer-withdrawals"]["$post"]
+>["json"];
 
 export const liabilityKeys = {
   all: ["liabilities"] as const,
@@ -34,6 +37,7 @@ export type LiabilitySummary = Awaited<
 export type LiabilityDetail = Awaited<ReturnType<NonNullable<ReturnType<typeof liabilityQuery>["queryFn"]>>>;
 export type Installment = LiabilityDetail["installments"][number];
 export type Payment = LiabilityDetail["payments"][number];
+export type Withdrawal = LiabilityDetail["withdrawals"][number];
 
 const refresh = (client: QueryClient) =>
   Promise.all([
@@ -68,10 +72,11 @@ export const addPaymentMutation = () =>
 
 export const confirmPaymentMutation = () =>
   mutationOptions({
-    mutationFn: ({ id, paymentId }: { id: number; paymentId: number }) =>
+    mutationFn: ({ id, paymentId, bufferAmount }: { id: number; paymentId: number; bufferAmount: number }) =>
       parseResponse(
         liability.payments[":paymentId"].confirm.$post({
           param: { id: String(id), paymentId: String(paymentId) },
+          json: { bufferAmount },
         }),
       ),
     onSuccess: (_data, _input, _result, { client }) => refresh(client),
@@ -83,6 +88,24 @@ export const cancelPaymentMutation = () =>
       parseResponse(
         liability.payments[":paymentId"].cancel.$post({
           param: { id: String(id), paymentId: String(paymentId) },
+        }),
+      ),
+    onSuccess: (_data, _input, _result, { client }) => refresh(client),
+  });
+
+export const addWithdrawalMutation = () =>
+  mutationOptions({
+    mutationFn: ({ id, withdrawal }: { id: number; withdrawal: CreateWithdrawalInput }) =>
+      parseResponse(liability["buffer-withdrawals"].$post({ param: { id: String(id) }, json: withdrawal })),
+    onSuccess: (_data, _input, _result, { client }) => refresh(client),
+  });
+
+export const cancelWithdrawalMutation = () =>
+  mutationOptions({
+    mutationFn: ({ id, withdrawalId }: { id: number; withdrawalId: number }) =>
+      parseResponse(
+        liability["buffer-withdrawals"][":withdrawalId"].cancel.$post({
+          param: { id: String(id), withdrawalId: String(withdrawalId) },
         }),
       ),
     onSuccess: (_data, _input, _result, { client }) => refresh(client),

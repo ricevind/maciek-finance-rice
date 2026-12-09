@@ -5,7 +5,7 @@ import { ProgressBar } from "@/design/Meter.tsx";
 import { formatMoney } from "@/design/money.ts";
 import { StatusBadge } from "@/design/StatusBadge.tsx";
 import { Card, CardContent } from "@/design/ui/card.tsx";
-import { bufferValue } from "./bufferValue.ts";
+import { arrearsValue, bufferValue } from "./bufferValue.ts";
 import { formatDay, liabilityKindLabel } from "../finance/format.ts";
 
 export const LiabilityCard = ({ liability }: { liability: LiabilitySummary }) => {
@@ -44,7 +44,7 @@ export const LiabilityCard = ({ liability }: { liability: LiabilitySummary }) =>
           </div>
           <LabeledValues
             items={[
-              bufferValue(balance.buffer),
+              arrearsValue(balance) ?? bufferValue(balance),
               next
                 ? {
                     label: "Następna rata",

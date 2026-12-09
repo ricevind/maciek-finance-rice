@@ -67,7 +67,8 @@ export const dashboardRoutes = new Hono<CurrentUserEnv>().get(
         unconfirmedCount: sum(active.map((liability) => liability.balance.unconfirmedCount)),
       },
       liabilities: active.map(
-        ({ installments: _installments, payments: _payments, ...liability }) => liability,
+        ({ installments: _installments, payments: _payments, withdrawals: _withdrawals, ...liability }) =>
+          liability,
       ),
     });
   },

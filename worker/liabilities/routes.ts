@@ -1,13 +1,20 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { CurrentUserEnv } from "../auth/current-user.ts";
 import { authoredBy } from "../db/audit.ts";
 import { createDb } from "../db/client.ts";
-import { liabilities, liabilityInstallments, liabilityPayments } from "../db/schema.ts";
+import {
+  liabilities,
+  liabilityBufferWithdrawals,
+  liabilityInstallments,
+  liabilityPayments,
+} from "../db/schema.ts";
 import { today } from "../finance/dates.ts";
+import { bufferBalance } from "../finance/liability-balance.ts";
+import { splitSchedule } from "../finance/split-schedule.ts";
 import { asBatch, resolveCounterparty, type Statement } from "../finance/refs.ts";
 import {
   counterpartyRef,
@@ -26,11 +33,10 @@ const createLiabilityBody = z.object({
   kind: z.enum(["loan", "installment_purchase", "leasing", "other"]),
   counterparty: counterpartyRef,
   name,
-  principalAmount: positiveMinorUnits,
-  totalToRepay: positiveMinorUnits.nullish(),
-  interestRateBp: z.number().int().min(0).max(100_00).nullish(),
-  startDate: isoDate,
-  endDate: isoDate.nullish(),
+  amount: positiveMinorUnits,
+  installmentCount: z.number().int().min(1).max(600),
+  firstDueDate: isoDate,
+  bufferAmount: minorUnits.default(0),
   description: optionalText(2000),
 });
 
@@ -39,20 +45,35 @@ const scheduleRow = z.object({
   dueDate: isoDate,
   amount: positiveMinorUnits,
   bufferAmount: minorUnits,
-  principalAmount: minorUnits.nullish(),
-  interestAmount: minorUnits.nullish(),
 });
 const scheduleBody = z.object({ installments: z.array(scheduleRow).max(600) });
 
 const createPaymentBody = z.object({
   paidOn: isoDate,
   amount: positiveMinorUnits,
+  bufferAmount: minorUnits.default(0),
   status: z.enum(["planned", "confirmed"]),
   installmentId: z.number().int().positive().nullish(),
   note: optionalText(500),
 });
 
 const paymentParam = idParam.extend({ paymentId: z.coerce.number().int().positive() });
+const confirmPaymentBody = z.object({ bufferAmount: minorUnits.optional() });
+
+const createWithdrawalBody = z.object({
+  withdrawnOn: isoDate,
+  amount: positiveMinorUnits,
+  note: optionalText(500),
+});
+const withdrawalParam = idParam.extend({ withdrawalId: z.coerce.number().int().positive() });
+
+/** D1 binds at most 100 parameters per statement; an installment row binds 6. */
+const INSTALLMENTS_PER_INSERT = 15;
+
+const chunk = <T>(items: T[], size: number) =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, index * size + size),
+  );
 
 /** Seq numbers parked above any real schedule while rows are renumbered. */
 const SEQ_PARKING_OFFSET = 100_000;
@@ -61,7 +82,10 @@ export const liabilityRoutes = new Hono<CurrentUserEnv>()
   .get("/", async (c) => {
     const rows = await loadLiabilities(createDb(c.env.DB), today());
     return c.json(
-      rows.map(({ installments: _installments, payments: _payments, ...liability }) => liability),
+      rows.map(
+        ({ installments: _installments, payments: _payments, withdrawals: _withdrawals, ...liability }) =>
+          liability,
+      ),
     );
   })
   .get("/:id", zValidator("param", idParam), async (c) => {
@@ -76,24 +100,35 @@ export const liabilityRoutes = new Hono<CurrentUserEnv>()
     const userId = c.get("userId");
     const db = createDb(c.env.DB);
     const counterparty = resolveCounterparty(db, input.counterparty, userId);
-    const insert = db
-      .insert(liabilities)
-      .values({
-        kind: input.kind,
-        counterpartyId: counterparty.id,
-        name: input.name,
-        principalAmount: input.principalAmount,
-        totalToRepay: input.totalToRepay ?? null,
-        interestRateBp: input.interestRateBp ?? null,
-        startDate: input.startDate,
-        endDate: input.endDate ?? null,
-        description: input.description,
-        ...authoredBy(userId),
-      })
-      .returning({ id: liabilities.id });
-    const results = await db.batch(asBatch([...counterparty.statements, insert]));
-    const [created] = results.at(-1) as { id: number }[];
-    return c.json({ id: created!.id }, 201);
+    const schedule = splitSchedule({
+      amount: input.amount,
+      count: input.installmentCount,
+      firstDueDate: input.firstDueDate,
+      bufferAmount: input.bufferAmount,
+    });
+    const insert = db.insert(liabilities).values({
+      kind: input.kind,
+      counterpartyId: counterparty.id,
+      name: input.name,
+      principalAmount: input.amount,
+      startDate: input.firstDueDate,
+      description: input.description,
+      ...authoredBy(userId),
+    });
+    // The batch runs as one transaction, so the newest liability is the one just inserted.
+    const liabilityId = sql`(select max(${liabilities.id}) from ${liabilities})`;
+    const installments = chunk(schedule, INSTALLMENTS_PER_INSERT).map((rows) =>
+      db
+        .insert(liabilityInstallments)
+        .values(rows.map((row) => ({ ...row, liabilityId, ...authoredBy(userId) }))),
+    );
+    const created = db
+      .select({ id: liabilities.id })
+      .from(liabilities)
+      .where(eq(liabilities.id, liabilityId));
+    const results = await db.batch(asBatch([...counterparty.statements, insert, ...installments, created]));
+    const [row] = results.at(-1) as { id: number }[];
+    return c.json({ id: row!.id }, 201);
   })
   /** Saves the whole schedule: new rows are added, missing ones removed, changed ones updated. */
   .put("/:id/schedule", zValidator("param", idParam), zValidator("json", scheduleBody), async (c) => {
@@ -171,6 +206,7 @@ export const liabilityRoutes = new Hono<CurrentUserEnv>()
         status: input.status,
         paidOn: input.paidOn,
         amount: input.amount,
+        bufferAmount: input.bufferAmount,
         confirmedAt: confirmed ? new Date() : null,
         confirmedBy: confirmed ? userId : null,
         note: input.note,
@@ -179,25 +215,37 @@ export const liabilityRoutes = new Hono<CurrentUserEnv>()
       .returning({ id: liabilityPayments.id });
     return c.json({ id: created!.id }, 201);
   })
-  .post("/:id/payments/:paymentId/confirm", zValidator("param", paymentParam), async (c) => {
-    const { id, paymentId } = c.req.valid("param");
-    const userId = c.get("userId");
-    const updated = await createDb(c.env.DB)
-      .update(liabilityPayments)
-      .set({ status: "confirmed", confirmedAt: new Date(), confirmedBy: userId, ...authoredBy(userId) })
-      .where(
-        and(
-          eq(liabilityPayments.id, paymentId),
-          eq(liabilityPayments.liabilityId, id),
-          eq(liabilityPayments.status, "planned"),
-          isNull(liabilityPayments.deletedAt),
-        ),
-      )
-      .returning({ id: liabilityPayments.id });
-    if (updated.length === 0)
-      throw new HTTPException(409, { message: "Only a planned payment can be confirmed" });
-    return c.json({ id: paymentId });
-  })
+  .post(
+    "/:id/payments/:paymentId/confirm",
+    zValidator("param", paymentParam),
+    zValidator("json", confirmPaymentBody),
+    async (c) => {
+      const { id, paymentId } = c.req.valid("param");
+      const { bufferAmount } = c.req.valid("json");
+      const userId = c.get("userId");
+      const updated = await createDb(c.env.DB)
+        .update(liabilityPayments)
+        .set({
+          status: "confirmed",
+          confirmedAt: new Date(),
+          confirmedBy: userId,
+          ...(bufferAmount === undefined ? {} : { bufferAmount }),
+          ...authoredBy(userId),
+        })
+        .where(
+          and(
+            eq(liabilityPayments.id, paymentId),
+            eq(liabilityPayments.liabilityId, id),
+            eq(liabilityPayments.status, "planned"),
+            isNull(liabilityPayments.deletedAt),
+          ),
+        )
+        .returning({ id: liabilityPayments.id });
+      if (updated.length === 0)
+        throw new HTTPException(409, { message: "Only a planned payment can be confirmed" });
+      return c.json({ id: paymentId });
+    },
+  )
   .post("/:id/payments/:paymentId/cancel", zValidator("param", paymentParam), async (c) => {
     const { id, paymentId } = c.req.valid("param");
     const updated = await createDb(c.env.DB)
@@ -215,4 +263,49 @@ export const liabilityRoutes = new Hono<CurrentUserEnv>()
     if (updated.length === 0)
       throw new HTTPException(409, { message: "Only a planned payment can be cancelled" });
     return c.json({ id: paymentId });
+  })
+  .post(
+    "/:id/buffer-withdrawals",
+    zValidator("param", idParam),
+    zValidator("json", createWithdrawalBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const input = c.req.valid("json");
+      const userId = c.get("userId");
+      const db = createDb(c.env.DB);
+      const liability = await loadLiability(db, today(), id);
+      if (!liability) throw new HTTPException(404, { message: "Liability not found" });
+      const available = bufferBalance(liability.payments, liability.withdrawals);
+      if (input.amount > available)
+        throw new HTTPException(409, { message: "A withdrawal cannot be larger than the buffer" });
+      const [created] = await db
+        .insert(liabilityBufferWithdrawals)
+        .values({
+          liabilityId: id,
+          withdrawnOn: input.withdrawnOn,
+          amount: input.amount,
+          note: input.note,
+          ...authoredBy(userId),
+        })
+        .returning({ id: liabilityBufferWithdrawals.id });
+      return c.json({ id: created!.id }, 201);
+    },
+  )
+  .post("/:id/buffer-withdrawals/:withdrawalId/cancel", zValidator("param", withdrawalParam), async (c) => {
+    const { id, withdrawalId } = c.req.valid("param");
+    const updated = await createDb(c.env.DB)
+      .update(liabilityBufferWithdrawals)
+      .set({ status: "cancelled", ...authoredBy(c.get("userId")) })
+      .where(
+        and(
+          eq(liabilityBufferWithdrawals.id, withdrawalId),
+          eq(liabilityBufferWithdrawals.liabilityId, id),
+          eq(liabilityBufferWithdrawals.status, "done"),
+          isNull(liabilityBufferWithdrawals.deletedAt),
+        ),
+      )
+      .returning({ id: liabilityBufferWithdrawals.id });
+    if (updated.length === 0)
+      throw new HTTPException(409, { message: "Only a done withdrawal can be cancelled" });
+    return c.json({ id: withdrawalId });
   });

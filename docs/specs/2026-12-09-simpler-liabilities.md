@@ -1,6 +1,6 @@
 # Simpler liabilities
 
-Status: draft
+Status: approved
 
 Adding a long-term liability takes too many fields, and the buffer is mixed up with overpayment. This change amends the [finance data model](2026-12-09-finance-data-model.md) and the [first UI design](2026-12-09-first-ui-design.md):
 
@@ -14,15 +14,15 @@ Every change still goes through the trigger-based audit log.
 
 The **Zobowiązanie** form in the add sheet has these fields:
 
-| Field | Required | Default |
-|---|---|---|
-| Rodzaj | yes | Kredyt |
-| Kredytodawca | yes | (inline create, as today) |
-| Nazwa | yes | |
-| Kwota do spłaty | yes | |
-| Liczba rat | yes | 12 |
-| Pierwsza rata (date) | yes | the 10th of next month |
-| Bufor przy racie | no | 0 |
+| Field                | Required | Default                   |
+| -------------------- | -------- | ------------------------- |
+| Rodzaj               | yes      | Kredyt                    |
+| Kredytodawca         | yes      | (inline create, as today) |
+| Nazwa                | yes      |                           |
+| Kwota do spłaty      | yes      |                           |
+| Liczba rat           | yes      | 12                        |
+| Pierwsza rata (date) | yes      | the 10th of next month    |
+| Bufor przy racie     | no       | 0                         |
 
 - Gone from the form: **Do spłaty łącznie**, **Oprocentowanie**, **Data rozpoczęcia**, **Data zakończenia**.
 - Below the fields a live summary: "12 rat po 1 250,00 zł", the last installment's date, and the planned buffer total when set. No dot separators.

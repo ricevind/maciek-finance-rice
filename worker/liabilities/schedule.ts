@@ -3,8 +3,6 @@ export type ScheduleRowInput = {
   dueDate: string;
   amount: number;
   bufferAmount: number;
-  principalAmount?: number | null | undefined;
-  interestAmount?: number | null | undefined;
 };
 
 export type ExistingInstallment = {
@@ -13,8 +11,6 @@ export type ExistingInstallment = {
   dueDate: string;
   amount: number;
   bufferAmount: number;
-  principalAmount: number | null;
-  interestAmount: number | null;
   locked: boolean;
 };
 
@@ -51,8 +47,6 @@ export const diffSchedule = (existing: ExistingInstallment[], desired: ScheduleR
       dueDate: row.dueDate,
       amount: row.amount,
       bufferAmount: row.bufferAmount,
-      principalAmount: row.principalAmount ?? null,
-      interestAmount: row.interestAmount ?? null,
     };
     const current = row.id === undefined ? undefined : byId.get(row.id);
     if (!current) {
