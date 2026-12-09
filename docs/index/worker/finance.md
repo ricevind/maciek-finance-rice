@@ -16,7 +16,7 @@
 - **Payment** · `liability_payments` — money paid towards a liability; counts once confirmed. [→](../../wiki/finance/model.md#liabilities)
 - **Buffer** · `liabilityBalance().buffer` — confirmed payments minus installments due; negative is arrears. [→](../../wiki/finance/model.md#liabilities)
 - **Expense** · `expenses` — a major outflow: ZUS, tax office, salaries, owner's draw, company expenses. [→](../../wiki/finance/model.md#expenses)
-- **Note** · `notes` — an agreement, contact or remark on one invoice, liability or expense. [→](../../wiki/finance/model.md#notes-and-documents)
+- **Note** · `notes` — the one free-text note of an invoice, liability or expense; its history is in the audit log. [→](../../wiki/finance/model.md#notes-and-documents)
 - **Document** · `documents` — metadata of an original file stored in R2. [→](../../wiki/finance/model.md#notes-and-documents)
 
 ## Files

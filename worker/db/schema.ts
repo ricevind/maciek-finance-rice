@@ -214,15 +214,20 @@ export const liabilityPayments = sqliteTable(
   ],
 );
 
-export const expenseCategories = sqliteTable("expense_categories", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  code: text("code").notNull().unique(),
-  name: text("name").notNull(),
-  active: integer("active", { mode: "boolean" }).notNull().default(true),
-  ...auditColumns(),
-  // Null only for the categories the migration seeds.
-  updatedBy: integer("updated_by").references(() => users.id),
-});
+/** Seeded categories plus the ones people add from the expense form. */
+export const expenseCategories = sqliteTable(
+  "expense_categories",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    ...auditColumns(),
+    // Null only for the categories the migrations seed.
+    updatedBy: integer("updated_by").references(() => users.id),
+  },
+  (table) => [uniqueIndex("expense_categories_name_unique").on(sql`lower(${table.name})`)],
+);
 
 export const expenses = sqliteTable(
   "expenses",
@@ -259,6 +264,7 @@ export const expenses = sqliteTable(
   ],
 );
 
+/** One note per invoice, liability or expense; earlier versions live in `audit_log`. */
 export const notes = sqliteTable(
   "notes",
   {
@@ -266,17 +272,19 @@ export const notes = sqliteTable(
     invoiceId: integer("invoice_id").references(() => invoices.id),
     liabilityId: integer("liability_id").references(() => liabilities.id),
     expenseId: integer("expense_id").references(() => expenses.id),
-    kind: text("kind", { enum: ["agreement", "contact", "info"] })
-      .notNull()
-      .default("info"),
     body: text("body").notNull(),
-    occurredOn: date("occurred_on").notNull(),
     ...auditColumns(),
   },
   (table) => [
-    index("notes_invoice_idx").on(table.invoiceId),
-    index("notes_liability_idx").on(table.liabilityId),
-    index("notes_expense_idx").on(table.expenseId),
+    uniqueIndex("notes_invoice_unique")
+      .on(table.invoiceId)
+      .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("notes_liability_unique")
+      .on(table.liabilityId)
+      .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("notes_expense_unique")
+      .on(table.expenseId)
+      .where(sql`${table.deletedAt} is null`),
     check(
       "notes_exactly_one_parent",
       sql`${exactlyOne(table.invoiceId, table.liabilityId, table.expenseId)} = 1`,

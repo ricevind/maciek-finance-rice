@@ -104,7 +104,7 @@ describe("finance constraints", () => {
     const rows = await db.select({ code: expenseCategories.code }).from(expenseCategories);
 
     expect(rows.map((row) => row.code).sort()).toEqual(
-      ["company", "owner_draw", "salary", "tax_office", "zus"].sort(),
+      ["company", "fuel", "machines", "owner_draw", "salary", "tax_office", "zus"].sort(),
     );
   });
 
@@ -156,12 +156,46 @@ describe("finance constraints", () => {
         ...authoredBy(userId),
       })
       .returning({ id: invoices.id });
-    const note = { kind: "agreement" as const, body: "Przesunięcie terminu", occurredOn: "2026-12-01" };
+    const note = { body: "Przesunięcie terminu" };
 
     await expect(db.insert(notes).values({ ...note, ...authoredBy(userId) })).rejects.toThrow();
     await expect(
       db.insert(notes).values({ ...note, invoiceId: invoice.id, ...authoredBy(userId) }),
     ).resolves.toBeDefined();
+  });
+
+  it("keeps one note per record", async () => {
+    const counterpartyId = await createCounterparty();
+    const [invoice] = await db
+      .insert(invoices)
+      .values({
+        counterpartyId,
+        title: "Oczekiwana",
+        status: "expected",
+        netAmount: 1,
+        grossAmount: 1,
+        ...authoredBy(userId),
+      })
+      .returning({ id: invoices.id });
+    const [first] = await db
+      .insert(notes)
+      .values({ body: "Pierwsza", invoiceId: invoice.id, ...authoredBy(userId) })
+      .returning({ id: notes.id });
+
+    await expect(
+      db.insert(notes).values({ body: "Druga", invoiceId: invoice.id, ...authoredBy(userId) }),
+    ).rejects.toThrow();
+
+    await db.update(notes).set(deletedBy(userId)).where(eq(notes.id, first.id));
+    await expect(
+      db.insert(notes).values({ body: "Nowa", invoiceId: invoice.id, ...authoredBy(userId) }),
+    ).resolves.toBeDefined();
+  });
+
+  it("rejects a category name that differs only in case", async () => {
+    await expect(
+      db.insert(expenseCategories).values({ code: "fuel_2", name: "paliwo", ...authoredBy(userId) }),
+    ).rejects.toThrow();
   });
 
   it("counts audit rows only through triggers", async () => {

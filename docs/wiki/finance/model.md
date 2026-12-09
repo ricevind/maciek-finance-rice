@@ -24,12 +24,13 @@ The company's books: invoices as income, liabilities (loans, installment purchas
 
 ## Expenses
 
-- Categories are rows in `expense_categories`, seeded with `zus`, `tax_office`, `salary`, `owner_draw`, `company`.
+- Categories are rows in `expense_categories`, seeded with `zus`, `tax_office`, `salary`, `owner_draw`, `company`, `machines`, `fuel`.
+- People add categories from the expense form by name; names are unique ignoring ASCII case.
 - `status = paid` exactly when `paid_on` is set; `period_month` is `YYYY-MM`.
 
 ## Notes and documents
 
-- A note belongs to exactly one invoice, liability or expense. It is edited in place; the UI shows the latest version.
+- A record has at most one note, and a note belongs to exactly one invoice, liability or expense. It is edited in place; earlier versions are in the audit log.
 - Original files live in Cloudflare R2; `documents` keeps metadata, one row per `sha256`.
 - A document links to exactly one invoice, liability, expense or note per `document_links` row; one file can source several records.
 
