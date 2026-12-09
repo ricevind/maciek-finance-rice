@@ -18,7 +18,7 @@ docs/
   index/              generated, mirrors app/ and worker/
 ```
 
-Topics: `platform`, `design`.
+Topics: `platform`, `design`, `finance`.
 
 ## Pages
 

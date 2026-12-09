@@ -1,6 +1,6 @@
 # Finance data model
 
-Status: draft
+Status: approved
 
 The D1 schema for the company's money: invoices (income), long-term liabilities (loans, installment purchases), major expenses, notes with the history of agreements, source documents in R2, and an audit log of every change.
 
@@ -26,12 +26,14 @@ Every person who passes Access sees and edits all finance data. Finance rows hav
 ## Tables
 
 ### counterparties
+
 Clients, lenders, vendors, institutions (ZUS, tax office), employees, the owner.
 `kind` (`client | lender | vendor | institution | employee | owner | other`), `name`, `tax_id` (NIP, optional), `email`, `bank_account`.
 
 The UI has no separate step for counterparties: adding a loan, invoice or expense takes a name with autocomplete, and a new name creates the counterparty in the same batch.
 
 ### invoices (income)
+
 `counterparty_id`, `number` (null while expected), `title`, `status` (`expected | issued | paid | cancelled`), `source`, `external_ref`, `issue_date`, `sale_date`, `due_date`, `expected_date`, `paid_on`, `currency`, `net_amount`, `vat_amount`, `gross_amount`, `description`.
 
 - An invoice is paid in full or not at all; there are no partial payments. `status = paid` ⇔ `paid_on` is set.
@@ -41,10 +43,12 @@ The UI has no separate step for counterparties: adding a loan, invoice or expens
 - Unique `(counterparty_id, number)` where `number` is set.
 
 ### liabilities
+
 Loans and installment purchases share one table.
 `kind` (`loan | installment_purchase | leasing | other`), `status` (`active | paid_off | cancelled`), `counterparty_id`, `name`, `source`, `currency`, `principal_amount`, `total_to_repay` (optional), `interest_rate_bp` (basis points, optional), `start_date`, `end_date`, `description`.
 
 ### liability_installments (optional schedule)
+
 `liability_id`, `seq_no`, `due_date`, `amount` (required installment, X), `buffer_amount` (planned extra, Y, default 0), `principal_amount`, `interest_amount` (optional), `note`.
 
 - A liability works without a schedule.
@@ -52,6 +56,7 @@ Loans and installment purchases share one table.
 - Unique `(liability_id, seq_no)` among rows not deleted.
 
 ### liability_payments
+
 `liability_id`, `installment_id` (optional: which installment it pays), `status` (`planned | confirmed | cancelled`), `paid_on`, `amount`, `confirmed_at`, `confirmed_by`, `note`.
 
 - A payment counts only once confirmed: `status = confirmed` ⇔ `confirmed_at` and `confirmed_by` are set.
@@ -63,17 +68,21 @@ Loans and installment purchases share one table.
 - Without a schedule: paid = confirmed payments; remaining = `total_to_repay` (or `principal_amount`) − paid.
 
 ### expense_categories
-`code` (primary key), `name`, `active`. Seeded: `zus` (ZUS), `tax_office` (Urząd Skarbowy), `salary` (employee salaries), `owner_draw` (owner's draw for living), `company` (general company expenses). New categories are rows, not migrations.
+
+`id`, `code` (unique), `name`, `active`; `updated_by` is null only for seeded rows. Seeded: `zus` (ZUS), `tax_office` (Urząd Skarbowy), `salary` (employee salaries), `owner_draw` (owner's draw for living), `company` (general company expenses). New categories are rows, not migrations.
 
 ### expenses
-`category_code`, `counterparty_id` (optional), `status` (`planned | paid | cancelled`), `source`, `external_ref`, `title`, `period_month` (`YYYY-MM`), `due_date`, `paid_on`, `currency`, `amount`, `description`. `status = paid` ⇔ `paid_on` is set.
+
+`category_id`, `counterparty_id` (optional), `status` (`planned | paid | cancelled`), `source`, `external_ref`, `title`, `period_month` (`YYYY-MM`), `due_date`, `paid_on`, `currency`, `amount`, `description`. `status = paid` ⇔ `paid_on` is set.
 
 ### notes
+
 `invoice_id`, `liability_id`, `expense_id` (exactly one set), `kind` (`agreement | contact | info`), `body`, `occurred_on` (when it was agreed; may be in the past).
 
 A note is edited in place and the UI shows its latest version. Earlier versions are in the audit log.
 
 ### documents and document_links
+
 Original files (invoice PDFs, `.eml` mails, loan agreement scans) live in Cloudflare R2; D1 keeps metadata.
 
 - `documents`: `bucket`, `object_key`, `original_filename`, `mime_type`, `size_bytes`, `sha256` (unique: one file is stored once), `origin` (`upload | email | invoice_import | other`), `external_ref`.
@@ -81,6 +90,7 @@ Original files (invoice PDFs, `.eml` mails, loan agreement scans) live in Cloudf
 - The R2 bucket and binding come with the import or upload feature, not with this spec.
 
 ### audit_log
+
 `id`, `occurred_at` (ms), `user_id`, `table_name`, `record_id`, `action` (`insert | update | delete`), `old_data`, `new_data` (JSON text of the whole row).
 
 ## Audit rules
