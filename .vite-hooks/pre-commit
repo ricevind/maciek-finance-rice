@@ -1,0 +1,4 @@
+vp staged
+npm run wiki:check
+npm run typecheck
+npm test

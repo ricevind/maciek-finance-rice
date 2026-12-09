@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "harnesses": ["claude", "pi"],
+  "presets": ["cloudflare", "superpowers"],
+  "wiki": { "sourceDirs": ["app", "worker"] }
+}
