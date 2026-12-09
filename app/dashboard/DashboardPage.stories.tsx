@@ -12,6 +12,10 @@ type Story = StoryObj;
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByRole("heading", { name: "Hi, Maciek" })).toBeVisible();
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("heading", { name: "Pulpit" })).toBeVisible();
+    await expect(canvas.getByText("Wpływy w miesiącu")).toBeVisible();
   },
 };
+
+export const Phone: Story = { globals: { viewport: { value: "mobile2" } } };

@@ -6,7 +6,7 @@ covers:
   - wrangler.jsonc
   - index.html
   - worker/health/**
-  - app/dashboard/**
+  - public/**
 ---
 
 # Architecture
@@ -31,3 +31,10 @@ browser ─► Cloudflare Access ─► Worker "maciek-finance-rice"
 - `app/main.tsx` mounts TanStack Query and the router; `app/router.tsx` declares every route in code.
 - `app/api/<resource>.api.ts` is the only code that talks to the API.
 - `app/design/` holds the component library: [Design system](design/components.md).
+- Finance screens and their API: [Finance screens](finance/screens.md), [Finance API](finance/api.md).
+
+## PWA
+
+- `public/manifest.webmanifest` and `public/icons/` make the app installable on Android, iPhone and desktop (`display: standalone`).
+- `public/sw.js` caches the app shell; navigations and `GET /api/*` are network first and fall back to the last response, so recent screens show read-only offline. Redirects (an expired Access session) are never cached.
+- The service worker registers only in production builds (`app/main.tsx`).
