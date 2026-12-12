@@ -25,6 +25,11 @@ browser ─► Cloudflare Access ─► Worker "maciek-finance-rice"
 
 - `worker/index.ts` builds the Hono chain: `csrf`, `/api/health`, then `accessAuth` and `currentUser`, then feature routes. `AppType` types the app's client.
 - `worker/<feature>/routes.ts` holds a feature's routes, tests next to them.
+- `createApi(auth)` builds that chain for both doors: `accessAuth` for the browser, the caller's identity for `FinanceRpc`.
+
+## MCP
+
+A second Worker, `maciek-finance-mcp-rice` in `mcp/`, serves MCP clients and calls the app through the `FinanceRpc` service binding: [MCP server](platform/mcp.md).
 
 ## App
 

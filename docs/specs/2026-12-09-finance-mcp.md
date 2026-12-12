@@ -1,6 +1,6 @@
 # Finance MCP (maciek-finance-mcp-rice)
 
-Status: draft
+Status: approved
 
 Michał wants Claude (and other MCP clients) to read and enter company finance data as the signed-in person, the same way `mcp-rice` does for gym-rice. This adds a dedicated remote MCP server, `maciek-finance-mcp-rice`, as a second Worker in this repo (folder `mcp/`), and an RPC entrypoint in the app Worker for it to call.
 
@@ -30,23 +30,23 @@ Unlike gym-rice and mcp-rice, the MCP Worker lives in `mcp/` here. The contract 
 - The public `/api` keeps verifying `Cf-Access-Jwt-Assertion`; nothing about the SPA changes.
 - Methods (v1, mapping 1:1 to existing routes):
 
-| Method | Route |
-|---|---|
-| `contractVersion` | |
-| `getMe` | `GET /api/me` |
-| `getDashboard(month?)` | `GET /api/dashboard` |
-| `listCounterparties` | `GET /api/counterparties` |
-| `listInvoices(filter?, q?)`, `getInvoice(id)` | `GET /api/invoices`, `/:id` |
-| `createInvoice(input)`, `markInvoicePaid(id, paidOn)` | `POST /api/invoices`, `POST /:id/pay` |
-| `listExpenses(month?)`, `getExpense(id)` | `GET /api/expenses`, `/:id` |
-| `createExpense(input)`, `markExpensePaid(id, paidOn)` | `POST /api/expenses`, `POST /:id/pay` |
-| `listExpenseCategories`, `createExpenseCategory(name)` | `/api/expense-categories` |
-| `listLiabilities`, `getLiability(id)` | `GET /api/liabilities`, `/:id` |
-| `createLiability(input)`, `setSchedule(id, installments)` | `POST /api/liabilities`, `PUT /:id/schedule` |
-| `addLiabilityPayment`, `confirmLiabilityPayment`, `cancelLiabilityPayment` | `/api/liabilities/:id/payments...` |
-| `saveNote(target, body)`, `getNoteHistory(id)` | `PUT /api/notes`, `GET /:id/history` |
+| Method                                                                     | Route                                        |
+| -------------------------------------------------------------------------- | -------------------------------------------- |
+| `contractVersion`                                                          |                                              |
+| `getMe`                                                                    | `GET /api/me`                                |
+| `getDashboard(month?)`                                                     | `GET /api/dashboard`                         |
+| `listCounterparties`                                                       | `GET /api/counterparties`                    |
+| `listInvoices(filter?, q?)`, `getInvoice(id)`                              | `GET /api/invoices`, `/:id`                  |
+| `createInvoice(input)`, `markInvoicePaid(id, paidOn)`                      | `POST /api/invoices`, `POST /:id/pay`        |
+| `listExpenses(month?)`, `getExpense(id)`                                   | `GET /api/expenses`, `/:id`                  |
+| `createExpense(input)`, `markExpensePaid(id, paidOn)`                      | `POST /api/expenses`, `POST /:id/pay`        |
+| `listExpenseCategories`, `createExpenseCategory(name)`                     | `/api/expense-categories`                    |
+| `listLiabilities`, `getLiability(id)`                                      | `GET /api/liabilities`, `/:id`               |
+| `createLiability(input)`, `setSchedule(id, installments)`                  | `POST /api/liabilities`, `PUT /:id/schedule` |
+| `addLiabilityPayment`, `confirmLiabilityPayment`, `cancelLiabilityPayment` | `/api/liabilities/:id/payments...`           |
+| `saveNote(target, body)`, `getNoteHistory(id)`                             | `PUT /api/notes`, `GET /:id/history`         |
 
-Liabilities methods follow whatever the [simpler liabilities](2026-12-09-simpler-liabilities.md) change ships (no interest, buffer pot, buffer withdrawals); they are added to the contract only once that lands.
+Liabilities methods follow the [simpler liabilities](2026-12-09-simpler-liabilities.md) API (no interest, buffer pot): also `addBufferWithdrawal` and `cancelBufferWithdrawal` (`/api/liabilities/:id/buffer-withdrawals...`), with tools `finance_add_buffer_withdrawal` and `finance_cancel_buffer_withdrawal`.
 
 ### New Worker: `mcp/` (`maciek-finance-mcp-rice`)
 
@@ -59,21 +59,21 @@ Same shape as `mcp-rice`, as its own Worker with its own `mcp/wrangler.jsonc` (n
 - Scopes `finance:read` and `finance:write`. Write tools register only when `finance:write` was granted.
 - Tools are `finance_<verb>_<thing>`: read tools carry `readOnlyHint`; `finance_cancel_liability_payment` is marked destructive and asks the agent to confirm with the person.
 
-| Tool | Scope |
-|---|---|
-| `finance_get_me`, `finance_get_dashboard` | read |
-| `finance_list_counterparties` | read |
-| `finance_list_invoices`, `finance_get_invoice` | read |
-| `finance_list_expenses`, `finance_get_expense`, `finance_list_expense_categories` | read |
-| `finance_list_liabilities`, `finance_get_liability` | read |
-| `finance_get_note_history` | read |
-| `finance_create_invoice`, `finance_mark_invoice_paid` | write |
-| `finance_create_expense`, `finance_mark_expense_paid`, `finance_create_expense_category` | write |
-| `finance_create_liability`, `finance_set_liability_schedule` | write |
+| Tool                                                                                                     | Scope |
+| -------------------------------------------------------------------------------------------------------- | ----- |
+| `finance_get_me`, `finance_get_dashboard`                                                                | read  |
+| `finance_list_counterparties`                                                                            | read  |
+| `finance_list_invoices`, `finance_get_invoice`                                                           | read  |
+| `finance_list_expenses`, `finance_get_expense`, `finance_list_expense_categories`                        | read  |
+| `finance_list_liabilities`, `finance_get_liability`                                                      | read  |
+| `finance_get_note_history`                                                                               | read  |
+| `finance_create_invoice`, `finance_mark_invoice_paid`                                                    | write |
+| `finance_create_expense`, `finance_mark_expense_paid`, `finance_create_expense_category`                 | write |
+| `finance_create_liability`, `finance_set_liability_schedule`                                             | write |
 | `finance_add_liability_payment`, `finance_confirm_liability_payment`, `finance_cancel_liability_payment` | write |
-| `finance_save_note` | write |
+| `finance_save_note`                                                                                      | write |
 
-- Money in tools: decimal złote as strings with at most two decimals (`"1250.00"`), converted exactly to integer grosze for the app and back, like mcp-rice converts kg to grams. Counterparties and categories by name or id, created inline the way the UI does.
+- Money in tools: integer grosze, as in the API and the repo's money rule (no lossy conversion); every tool description and the server instructions say so (1 250,00 zł is 125000).
 - Tests: Vitest with a fake `FINANCE` binding, run by `vp test` with the rest; lint and format by `vp check`; the pre-commit hook covers it. Wiki: a `docs/wiki/platform/mcp.md` page.
 
 ## Setup (Michał, in Cloudflare)
@@ -92,7 +92,8 @@ Remote sessions have no Cloudflare credentials; this part is done by hand, once:
 - Attachments (R2 originals) and importing invoices from e-mail; these come later as `finance_import_*` tools.
 - Reading the audit log beyond a note's history.
 
-## Open questions
+## Decisions
 
-- Identity: if the Access OIDC app gives a different `sub` than the maciek-finance-rice Access app, `currentUser` answers 409 "Account conflict" (an email is never auto-linked). Proposal: check on first sign-in with `finance_get_me`; if it conflicts, link the second identity once in `user_identities` by hand, as gym-rice does.
-- Money format: złote strings (proposed) or integer grosze as in the API.
+- Money format: integer grosze in tools (assumed; Michał may revisit).
+- Identity: if the Access OIDC app gives a different `sub` than the app's Access login, `currentUser` answers 409 "Account conflict" (an email is never auto-linked). Check on the first sign-in with `finance_get_me`; on a conflict, link the second identity once in `user_identities` by hand, as gym-rice does.
+- `finance_set_liability_schedule` and `finance_save_note` (an empty body deletes) are marked destructive, as are the cancel tools.
