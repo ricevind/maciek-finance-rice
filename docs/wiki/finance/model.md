@@ -17,10 +17,14 @@ The company's books: invoices as income, liabilities (loans, installment purchas
 ## Liabilities
 
 - Loans, installment purchases and leasing share `liabilities`; `kind` tells them apart.
-- The installment schedule is optional. The UI creates it in bulk, then edits single installments.
+- No interest: no rate, principal or interest split is stored, because nothing is computed from them.
+- A new liability gets its schedule at once: the amount split into N monthly installments of `floor(amount / N)`, the remainder on the last, due on the first installment's day of month (clamped to the month's end). The schedule is edited afterwards; older liabilities without one can still create it.
+- What is owed is the schedule's sum; `principal_amount` keeps the amount typed when the liability was added (used only without a schedule).
 - Each installment has a required amount (X) and a planned buffer (Y).
-- A payment counts once confirmed: `status = confirmed` exactly when `confirmed_at` and `confirmed_by` are set.
-- Buffer = confirmed payments − installments due by today; negative is arrears. It covers the following installments, so the next installment shows only what is left to pay.
+- A payment has an installment part (`amount`) and a buffer part (`buffer_amount`). It counts once confirmed: `status = confirmed` exactly when `confirmed_at` and `confirmed_by` are set. The buffer part can be set when confirming.
+- Installment parts pay the schedule in order; one above an installment covers the following ones.
+- The buffer is its own pot: confirmed buffer parts − buffer withdrawals not cancelled. It never reduces what is owed, and a withdrawal cannot exceed it.
+- Arrears = installments due by today − confirmed installment parts, when positive.
 
 ## Expenses
 
@@ -43,4 +47,5 @@ The company's books: invoices as income, liabilities (loans, installment purchas
 ## Code
 
 - `worker/db/schema.ts`: the finance tables, from `counterparties` to `document_links`.
-- `worker/finance/liability-balance.ts`: `liabilityBalance` computes paid, remaining, buffer and the next installment.
+- `worker/finance/liability-balance.ts`: `liabilityBalance` computes paid, remaining, buffer, arrears and the next installment; `bufferBalance` the pot alone.
+- `worker/finance/split-schedule.ts`: `splitSchedule`, the starting schedule of a new liability.
