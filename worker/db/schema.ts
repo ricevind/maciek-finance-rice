@@ -146,9 +146,8 @@ export const liabilities = sqliteTable(
     name: text("name").notNull(),
     source: recordSource(),
     currency: currency(),
+    /** The amount typed when the liability was added; what is owed is the schedule's sum. */
     principalAmount: money("principal_amount").notNull(),
-    totalToRepay: money("total_to_repay"),
-    interestRateBp: integer("interest_rate_bp"),
     startDate: date("start_date").notNull(),
     endDate: date("end_date"),
     description: text("description"),
@@ -170,9 +169,8 @@ export const liabilityInstallments = sqliteTable(
     seqNo: integer("seq_no").notNull(),
     dueDate: date("due_date").notNull(),
     amount: money("amount").notNull(),
+    /** Planned buffer paid with this installment (Y). */
     bufferAmount: money("buffer_amount").notNull().default(0),
-    principalAmount: money("principal_amount"),
-    interestAmount: money("interest_amount"),
     note: text("note"),
     ...auditColumns(),
   },
@@ -198,7 +196,10 @@ export const liabilityPayments = sqliteTable(
       .notNull()
       .default("planned"),
     paidOn: date("paid_on").notNull(),
+    /** Towards the installments. */
     amount: money("amount").notNull(),
+    /** Into the liability's buffer, paid together with the installment. */
+    bufferAmount: money("buffer_amount").notNull().default(0),
     confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
     confirmedBy: integer("confirmed_by").references(() => users.id),
     note: text("note"),
@@ -207,10 +208,33 @@ export const liabilityPayments = sqliteTable(
   (table) => [
     index("liability_payments_liability_paid_on_idx").on(table.liabilityId, table.paidOn),
     check("liability_payments_amount_positive", sql`${table.amount} > 0`),
+    check("liability_payments_buffer_non_negative", sql`${table.bufferAmount} >= 0`),
     check(
       "liability_payments_confirmed",
       sql`(${table.status} = 'confirmed') = (${table.confirmedAt} is not null and ${table.confirmedBy} is not null)`,
     ),
+  ],
+);
+
+/** Money taken out of a liability's buffer; counts at once, cancelled rather than deleted. */
+export const liabilityBufferWithdrawals = sqliteTable(
+  "liability_buffer_withdrawals",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    liabilityId: integer("liability_id")
+      .notNull()
+      .references(() => liabilities.id),
+    status: text("status", { enum: ["done", "cancelled"] })
+      .notNull()
+      .default("done"),
+    withdrawnOn: date("withdrawn_on").notNull(),
+    amount: money("amount").notNull(),
+    note: text("note"),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("liability_buffer_withdrawals_liability_idx").on(table.liabilityId, table.withdrawnOn),
+    check("liability_buffer_withdrawals_amount_positive", sql`${table.amount} > 0`),
   ],
 );
 
@@ -357,6 +381,7 @@ export const auditedTables = [
   liabilities,
   liabilityInstallments,
   liabilityPayments,
+  liabilityBufferWithdrawals,
   expenseCategories,
   expenses,
   notes,

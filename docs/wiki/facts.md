@@ -17,6 +17,7 @@ covers:
 - **Validation:** zod through `@hono/zod-validator` on every param and JSON body.
 - **Database:** D1 `maciek-finance-rice-db` (EU jurisdiction), Drizzle ORM, migrations from `drizzle-kit`.
 - **Auth:** Cloudflare Access JWT verified in the Worker; dev bypass behind `import.meta.env.DEV`.
+- **MCP:** a second Worker `maciek-finance-mcp-rice` in `mcp/`: OAuth 2.1 by `@cloudflare/workers-oauth-provider`, sign-in through an Access for SaaS (OIDC) app, the app reached only through the `FinanceRpc` service binding. Not a module of mcp-rice.
 
 ## App
 

@@ -23,7 +23,8 @@ The look of the app: tokens in `app/index.css`, shadcn/ui primitives, finance co
 - Money is formatted with `formatMoney` from integer minor units.
 - Layouts are mobile first: base styles target a phone, breakpoints (`md:`, `lg:`) widen them for desktop.
 - Dialogs, bottom sheets and popovers hold forms and details to save space on small screens.
-- Touch targets are at least 44 px; nothing depends on hover.
+- Touch targets are at least 44 px (`Button` sizes `touch`, `touch-lg`, `icon-touch`); nothing depends on hover.
+- The bottom bar and sheets pad for `env(safe-area-inset-*)`.
 - No dot separators (`·`, `•`) between pieces of information: use separate lines, labelled values, a badge or tag, or a natural phrase instead.
 - Dark mode is the `.dark` class on `<html>`, following the system setting.
 
@@ -31,4 +32,6 @@ The look of the app: tokens in `app/index.css`, shadcn/ui primitives, finance co
 
 - `app/design/ui/`: shadcn/ui on Base UI.
 - `app/design/charts/`: `LineChart`, `BarChart`, `DonutChart`, `Sparkline`.
-- `app/design/Stat.tsx`, `app/design/EmptyState.tsx`, `app/design/money.ts`.
+- `app/design/Stat.tsx`, `app/design/EmptyState.tsx`, `app/design/money.ts` (`formatMoney`, `parseMoney`).
+- `app/design/StatusBadge.tsx`, `LabeledValues.tsx`, `Meter.tsx` (`StackedBar`, `ProgressBar`), `Choice.tsx` (`SegmentedControl`, `ChipGroup`), `Combobox.tsx`, `Field.tsx` (`TextField`, `MoneyField`).
+- `app/shell/AppLayout.tsx`: bottom tab bar with the central **+** on a phone, sidebar from `lg:`; `ResponsiveSheet.tsx`, `PageHeader.tsx`.

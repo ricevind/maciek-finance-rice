@@ -50,6 +50,20 @@
       "when": 1796822336424,
       "tag": "0006_audit_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796850916836,
+      "tag": "0007_simpler_liabilities",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796850928648,
+      "tag": "0008_audit_triggers",
+      "breakpoints": true
     }
   ]
 }

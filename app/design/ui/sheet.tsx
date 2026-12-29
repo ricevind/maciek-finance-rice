@@ -60,10 +60,10 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
-            render={<Button variant="ghost" className="absolute top-3 right-3" size="icon-sm" />}
+            render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-touch" />}
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Zamknij</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

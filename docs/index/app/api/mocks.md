@@ -12,5 +12,7 @@
 
 ## Files
 
+- `finance.fixtures.ts` — [Data fetching](../../../wiki/platform/data-fetching.md)
+- `finance.mocks.ts` — [Data fetching](../../../wiki/platform/data-fetching.md)
 - `handlers.ts` — [Data fetching](../../../wiki/platform/data-fetching.md)
 - `me.mocks.ts` — [Data fetching](../../../wiki/platform/data-fetching.md)

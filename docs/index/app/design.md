@@ -11,12 +11,22 @@
 - **Component library** · `app/design/` — shadcn/ui primitives, finance components and charts. [→](../../wiki/design/components.md)
 - **Chart** · `app/design/charts/` — d3-scaled SVG charts: line, bar, donut, sparkline. [→](../../wiki/design/components.md#charts)
 - **Stat** · `Stat` — a KPI tile: label, value, change and an optional sparkline. [→](../../wiki/design/components.md#code)
+- **Arkusz** · `ResponsiveSheet` — bottom sheet on a phone, side sheet on desktop, for forms and details. [→](../../wiki/design/components.md#code)
+- **Etykieta statusu** · `StatusBadge` — a status word in a tinted pill; never colour alone. [→](../../wiki/design/components.md#code)
 - **Amount** · minor units — money as an integer of grosze or cents. [→](../../wiki/design/components.md#rules)
 
 ## Files
 
+- `Choice.tsx` — [Components](../../wiki/design/components.md)
+- `Combobox.tsx` — [Components](../../wiki/design/components.md)
 - `EmptyState.tsx` — [Components](../../wiki/design/components.md)
+- `Field.tsx` — [Components](../../wiki/design/components.md)
+- `Finance.stories.tsx` — [Components](../../wiki/design/components.md)
+- `LabeledValues.tsx` — [Components](../../wiki/design/components.md)
+- `Meter.tsx` — [Components](../../wiki/design/components.md)
 - `Stat.stories.tsx` — [Components](../../wiki/design/components.md)
 - `Stat.tsx` — [Components](../../wiki/design/components.md)
+- `StatusBadge.tsx` — [Components](../../wiki/design/components.md)
+- `money.test.ts` — [Components](../../wiki/design/components.md)
 - `money.ts` — [Components](../../wiki/design/components.md)
 - `utils.ts` — [Components](../../wiki/design/components.md)

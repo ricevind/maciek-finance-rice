@@ -18,4 +18,10 @@
 
 - `accessSession.ts` — [Sign-in](../../wiki/platform/auth.md), [Data fetching](../../wiki/platform/data-fetching.md)
 - `api-client.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
+- `counterparties.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
+- `dashboard.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
+- `expenses.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
+- `invoices.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
+- `liabilities.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)
 - `me.api.ts` — [Sign-in](../../wiki/platform/auth.md), [Data fetching](../../wiki/platform/data-fetching.md)
+- `notes.api.ts` — [Data fetching](../../wiki/platform/data-fetching.md)

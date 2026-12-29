@@ -1,0 +1,9 @@
+# Access for SaaS (OIDC) app: Zero Trust → Access → Applications → your SaaS app → OIDC settings.
+ACCESS_CLIENT_ID=your-oidc-client-id
+ACCESS_CLIENT_SECRET=your-oidc-client-secret
+ACCESS_AUTHORIZATION_URL=https://your-team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/your-client-id/authorization
+ACCESS_TOKEN_URL=https://your-team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/your-client-id/token
+ACCESS_JWKS_URL=https://your-team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/your-client-id/jwks
+ACCESS_ISSUER=https://your-team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/your-client-id
+# Any random string: openssl rand -hex 32
+COOKIE_ENCRYPTION_KEY=change-me

@@ -6,6 +6,7 @@ import { defineConfig } from "vite-plus";
 
 const generatedFiles = [
   "worker-configuration.d.ts",
+  "mcp/worker-configuration.d.ts",
   "migrations/**",
   "docs/index/**",
   ".storybook/public/**",
@@ -37,7 +38,7 @@ export default defineConfig(({ command, mode }) => {
       tsconfigPaths: true,
     },
     test: {
-      include: ["worker/**/*.test.ts", "app/**/*.test.ts"],
+      include: ["worker/**/*.test.ts", "app/**/*.test.ts", "mcp/src/**/*.test.ts"],
       setupFiles: ["./worker/db/apply-migrations.setup.ts"],
     },
     lint: {
