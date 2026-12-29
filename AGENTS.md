@@ -37,6 +37,7 @@ npm test / lint / fmt
 npm run typecheck wrangler types --check && tsc -b
 npm run build typecheck && vp build → dist/
 npm run deploy:production migrate prod D1, vp build, wrangler deploy
+npm run dev:mcp | deploy:mcp the MCP Worker in mcp/ (wrangler -c mcp/wrangler.jsonc)
 npm run db:generate drizzle-kit → migrations/
 npm run db:audit-triggers -- <file> write audit triggers into a custom migration
 npm run db:migrate:local | db:migrate:remote
@@ -50,6 +51,8 @@ app/api/mocks/<resource>.mocks.ts MSW handlers for Storybook
 app/design/ui/ shadcn/ui primitives (generated, then owned)
 app/design/ finance components (Stat, EmptyState, money) and charts/
 app/<feature>/... pages, registered in app/router.tsx
+worker/rpc/ FinanceRpc entrypoint + self-contained contract.ts for mcp/
+mcp/ the MCP Worker maciek-finance-mcp-rice (docs/wiki/platform/mcp.md)
 
 DESIGN SYSTEM:
 
@@ -77,7 +80,9 @@ RULES:
 - Validate every input with zod (`@hono/zod-validator`).
 - Scope per-user tables by `c.get("userId")` (IDOR). Never trust client-sent user ids. Finance tables are shared: every write spreads `authoredBy(userId)`; deletes are soft (`deletedBy`).
 - Drizzle query builder only; no string-built SQL.
-- Mount new authenticated routes AFTER `.use(currentUser)` in `worker/index.ts`; keep the chain for RPC types.
+- Mount new authenticated routes AFTER `.use(currentUser)` in `createApi` (`worker/index.ts`); keep the chain for RPC types.
+- MCP: `mcp/` reaches the app only through the `FINANCE` binding to `FinanceRpc`; never D1 or the public API. Identity comes from the grant, never from tool input. `worker/rpc/contract.ts` imports nothing and changes additively with a `CONTRACT_VERSION` bump; a new route the MCP needs gets a contract method, an entrypoint method and a `finance_*` tool. Money in tools is integer grosze.
+- Remote sessions have no Cloudflare credentials: never run `deploy`, `wrangler secret put` or `kv namespace create`; Michał does Cloudflare account changes.
 - Secrets/env-specific values: names in `.dev.vars.example`, set remotely with `wrangler secret put`, local values in `.dev.vars` (gitignored). Never commit them.
 
 <!-- PROJECT:END -->
